@@ -7,6 +7,7 @@
 - [Quick start and verification](quickstart.md) exercises fixed symbolic inputs.
 - [Fractal system](fractal.md) documents the actual Python structures and
   explains how the parse tree differs from the binding graph.
+- [Offline symbolic API](api/README.md) maps the verified Python entry points.
 - [Technical manuscript](manuscript/README.md) records the observations and build.
 
 ## Explore the repository
