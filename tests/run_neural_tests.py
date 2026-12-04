@@ -825,6 +825,8 @@ else:
                 "fallback_mode": True
             }
 
+_TEXT_EMBEDDING_RNG = threading.local()
+
 # Simple text encoding (simulating BERT embeddings)
 def encode_text(text):
     # Get a deterministic but "random-looking" embedding based on the text
@@ -833,8 +835,14 @@ def encode_text(text):
     
     # Hash the text to create a seed
     seed = sum(ord(c) for c in text)
-    # Preserve the legacy random stream without reseeding NumPy globally.
-    embedding = np.random.RandomState(seed).rand(768)
+    # Keep the legacy generator isolated, including across encoder threads.
+    generator = getattr(_TEXT_EMBEDDING_RNG, "state", None)
+    if generator is None:
+        generator = np.random.RandomState(seed)
+        _TEXT_EMBEDDING_RNG.state = generator
+    else:
+        generator.seed(seed)
+    embedding = generator.rand(768)
     
     # Normalize
     embedding = embedding / np.linalg.norm(embedding)

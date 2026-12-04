@@ -1,8 +1,10 @@
 """Check the standalone NumPy fixture's backpropagation against finite differences."""
 
 import ast
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import unittest
+import threading
 
 import numpy as np
 
@@ -58,8 +60,14 @@ class FallbackGradientTests(unittest.TestCase):
             node for node in tree.body
             if isinstance(node, ast.FunctionDef) and node.name == "encode_text"
         ]
-        namespace = {"np": np, "EMBEDDINGS": {}}
-        exec(compile(ast.Module(body=[encoder], type_ignores=[]), str(path), "exec"), namespace)
+        state, = [
+            node for node in tree.body
+            if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == "_TEXT_EMBEDDING_RNG"
+                    for target in node.targets)
+        ]
+        namespace = {"np": np, "threading": threading, "EMBEDDINGS": {}}
+        exec(compile(ast.Module(body=[state, encoder], type_ignores=[]), str(path), "exec"), namespace)
 
         examples = {}
         for fixture in ("TRAINING_DATA", "test_cases"):
@@ -83,6 +91,28 @@ class FallbackGradientTests(unittest.TestCase):
                     legacy = np.random.RandomState(sum(map(ord, text))).rand(768)
                     legacy /= np.linalg.norm(legacy)
                     np.testing.assert_array_equal(namespace["encode_text"](text), legacy)
+            fixture = examples["TRAINING_DATA"] + examples["test_cases"]
+            barrier = threading.Barrier(4)
+
+            def threaded(offset):
+                barrier.wait(timeout=10)
+                for text in fixture[offset:] + fixture[:offset]:
+                    legacy = np.random.RandomState(sum(map(ord, text))).rand(768)
+                    legacy /= np.linalg.norm(legacy)
+                    np.testing.assert_array_equal(namespace["encode_text"](text), legacy)
+
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                list(pool.map(threaded, range(4)))
+
+            invalid = chr(0x10FFFF) * 4000
+            with self.assertRaisesRegex(ValueError, "Seed must be between"):
+                namespace["encode_text"](invalid)
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                with self.assertRaisesRegex(ValueError, "Seed must be between"):
+                    pool.submit(namespace["encode_text"], invalid).result()
+            legacy = np.random.RandomState(sum(map(ord, fixture[0]))).rand(768)
+            legacy /= np.linalg.norm(legacy)
+            np.testing.assert_array_equal(namespace["encode_text"](fixture[0]), legacy)
             current_state = np.random.get_state()
             self.assertEqual(current_state[0], initial_state[0])
             np.testing.assert_array_equal(current_state[1], initial_state[1])
