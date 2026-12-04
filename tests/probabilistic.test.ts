@@ -1,4 +1,4 @@
-import { TestSuite, TestCase, createMockData, assertDeepEqual, measurePerformance, validateSchema } from './utils/testUtils';
+import { registerFixture, TestCase, createMockData, assertDeepEqual, measurePerformance, validateSchema } from './utils/testUtils';
 
 // Mock types and interfaces
 interface NeuralNetwork {
@@ -37,7 +37,7 @@ const mockInference: ProbabilisticInference = {
   confidence: 0.85
 };
 
-export default async (suite: TestSuite): Promise<void> => {
+export default registerFixture('probabilistic', async (suite): Promise<void> => {
   console.log('\n🎲 Initializing Probabilistic System Tests');
 
   const neuralTests: TestCase[] = [
@@ -103,4 +103,4 @@ export default async (suite: TestSuite): Promise<void> => {
   await suite.runTests([...neuralTests, ...languageTests, ...inferenceTests]);
 
   console.log('🎲 Completed Probabilistic System Tests\n');
-}; 
+});

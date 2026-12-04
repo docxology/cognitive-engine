@@ -1,4 +1,4 @@
-import { TestSuite, TestCase, createMockData, assertDeepEqual, measurePerformance, validateSchema } from './utils/testUtils';
+import { registerFixture, TestCase, createMockData, assertDeepEqual, measurePerformance, validateSchema } from './utils/testUtils';
 
 // Mock types and interfaces
 interface CodeStructure {
@@ -40,7 +40,7 @@ const mockRepository: RepositoryInfo = {
   files: ['test.py', 'README.md']
 };
 
-export default async (suite: TestSuite): Promise<void> => {
+export default registerFixture('codeexec', async (suite): Promise<void> => {
   console.log('\n⚙️ Initializing Code Execution Tests');
 
   const analysisTests: TestCase[] = [
@@ -120,4 +120,4 @@ export default async (suite: TestSuite): Promise<void> => {
   await suite.runTests([...analysisTests, ...executionTests, ...repositoryTests]);
 
   console.log('⚙️ Completed Code Execution Tests\n');
-}; 
+});

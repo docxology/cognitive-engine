@@ -1,4 +1,4 @@
-import { TestSuite, TestCase, createMockData, assertDeepEqual, measurePerformance, validateSchema } from './utils/testUtils';
+import { registerFixture, TestCase, createMockData, assertDeepEqual, measurePerformance, validateSchema } from './utils/testUtils';
 
 // Mock types and interfaces
 interface SymbolicElement {
@@ -38,7 +38,7 @@ const mockTemplate: FractalTemplate = {
   rules: { transform: 'mirror' }
 };
 
-export default async (suite: TestSuite): Promise<void> => {
+export default registerFixture('fractal', async (suite): Promise<void> => {
   console.log('\n🌀 Initializing Fractal System Tests');
 
   const coreTests: TestCase[] = [
@@ -110,4 +110,4 @@ export default async (suite: TestSuite): Promise<void> => {
   await suite.runTests([...coreTests, ...templateTests, ...dynamicTests]);
 
   console.log('🌀 Completed Fractal System Tests\n');
-}; 
+});

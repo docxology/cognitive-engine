@@ -1,6 +1,6 @@
 import { TestSuite, TestContext } from './utils/testUtils';
-import { ModuleTestResult, SystemMetrics } from './utils/types';
-import { printSummary } from './setup';
+import { SystemMetrics } from './utils/types';
+import { printSummary, reportTest, testReports } from './setup';
 
 const moduleConfigs: TestContext[] = [
   { moduleName: 'fractal', emoji: '🌀' },
@@ -18,7 +18,7 @@ interface TestStats {
   passed: number;
   failed: number;
   duration: number;
-  moduleResults: ModuleTestResult[];
+  moduleResults: { moduleName: string; performance: number }[];
   systemMetrics: SystemMetrics;
 }
 
@@ -50,21 +50,18 @@ class TestRunner {
       
       try {
         const module = await import(`./${config.moduleName}.test`);
-        if (module.default) {
-          await module.default(suite);
-          
-          // Calculate module-specific metrics
-          const moduleEndTime = Date.now();
-          this.stats.moduleResults.push({
-            moduleName: config.moduleName,
-            results: [], // Would be populated by actual test results
-            coverage: Math.random() * 100, // Mock coverage for now
-            performance: moduleEndTime - moduleStartTime
-          });
+        const firstReport = testReports.length;
+        await module.default(suite);
+        if (firstReport === testReports.length) {
+          reportTest(config.moduleName, false, 'No fixture checks ran');
         }
       } catch (error) {
-        console.error(`❌ Error loading ${config.moduleName} tests:`, error);
+        reportTest(config.moduleName, false, `Could not run fixture: ${String(error)}`);
       }
+      this.stats.moduleResults.push({
+        moduleName: config.moduleName,
+        performance: Date.now() - moduleStartTime
+      });
     }
 
     // Calculate system metrics
@@ -72,12 +69,15 @@ class TestRunner {
     const endMemory = process.memoryUsage().heapUsed;
     
     this.stats.duration = endTime - startTime;
+    this.stats.total = testReports.length;
+    this.stats.passed = testReports.filter(report => report.passed).length;
+    this.stats.failed = this.stats.total - this.stats.passed;
     this.stats.systemMetrics = {
       totalMemoryUsage: (endMemory - startMemory) / 1024 / 1024, // MB
       processingLatency: this.stats.duration / this.stats.total,
       activeModules: moduleConfigs.length,
       errorRate: this.stats.failed / this.stats.total,
-      throughput: this.stats.total / (this.stats.duration / 1000)
+      throughput: this.stats.total / Math.max(this.stats.duration, 1) * 1000
     };
 
     this.printSummary();
@@ -91,7 +91,6 @@ class TestRunner {
     console.log('==========================');
     this.stats.moduleResults.forEach(result => {
       console.log(`\n${moduleConfigs.find(m => m.moduleName === result.moduleName)?.emoji} ${result.moduleName.toUpperCase()}`);
-      console.log(`Coverage: ${result.coverage.toFixed(2)}%`);
       console.log(`Performance: ${result.performance}ms`);
     });
 
@@ -107,7 +106,7 @@ class TestRunner {
     console.log(`\nTotal Duration: ${this.stats.duration}ms`);
     
     if (this.stats.failed > 0) {
-      process.exit(1);
+      process.exitCode = 1;
     }
   }
 
@@ -125,5 +124,8 @@ export const runner = new TestRunner();
 
 // Run tests if this file is executed directly
 if (require.main === module) {
-  runner.runAll().catch(console.error);
+  runner.runAll().catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+  });
 } 

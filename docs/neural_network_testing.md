@@ -95,7 +95,7 @@ The test system supports multiple command line options:
 | Option | Description |
 |--------|-------------|
 | `--visualize` | Generate visualizations |
-| `--fallback` | Run in fallback mode (NumPy instead of PyTorch) |
+| `--fallback` | Use the NumPy backend for the same synthetic inference checks |
 | `--config PATH` | Use custom configuration file |
 | `--retrain` | Force model retraining |
 | `--export-vis PATH` | Export visualizations to custom path |
@@ -126,7 +126,7 @@ Test results are reported in multiple formats:
 
 ### Understanding Error Metrics
 
-- **MSE (Mean Squared Error)**: Lower is better, target is below 0.01
+- **MSE (Mean Squared Error)**: Each prediction must have MSE below 0.01, including in NumPy fallback mode. Use the individual inference results to assess accuracy. The suite reports the deliberately invalid-input check separately from the prediction cases.
 - **Inference Time**: Lower is better, measured in seconds
 - **Confidence Score**: Higher is better, ranges from 0.0 to 1.0
 

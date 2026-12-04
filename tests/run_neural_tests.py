@@ -265,16 +265,27 @@ class NumpyEncoder(json.JSONEncoder):
             return obj.isoformat()
         return super().default(obj)
 
-# Check if PyTorch is available
+# Parse command line arguments
+parser = argparse.ArgumentParser(description='Run neural network tests')
+parser.add_argument('--fallback', action='store_true', help='Run in fallback mode')
+parser.add_argument('--visualize', action='store_true', help='Generate visualizations')
+parser.add_argument('--config', type=str, help='Path to config file')
+parser.add_argument('--retrain', action='store_true', help='Force model retraining')
+parser.add_argument("--verbose", action="store_true", help="Enable verbose logging")
+parser.add_argument("--export-vis", type=str, help="Export visualizations to the specified directory")
+args = parser.parse_args()
+
+# An explicit fallback run uses only the synthetic NumPy implementation.
 HAS_TORCH = False
-try:
-    import torch
-    import torch.nn as nn
-    import torch.optim as optim
-    HAS_TORCH = True
-    logger.success("PyTorch is available")
-except ImportError:
-    logger.warning("PyTorch not found, will use NumPy fallback")
+if not args.fallback:
+    try:
+        import torch
+        import torch.nn as nn
+        import torch.optim as optim
+        HAS_TORCH = True
+        logger.success("PyTorch is available")
+    except ImportError:
+        logger.warning("PyTorch not found, will use NumPy fallback")
 
 # Create directories if they don't exist
 directories = [
@@ -288,15 +299,6 @@ directories = [
 
 for directory in directories:
     os.makedirs(directory, exist_ok=True)
-
-# Parse command line arguments
-parser = argparse.ArgumentParser(description='Run neural network tests')
-parser.add_argument('--fallback', action='store_true', help='Run in fallback mode')
-parser.add_argument('--visualize', action='store_true', help='Generate visualizations')
-parser.add_argument('--config', type=str, help='Path to config file')
-parser.add_argument('--retrain', action='store_true', help='Force model retraining')
-parser.add_argument("--export-vis", type=str, help="Export visualizations to the specified directory")
-args = parser.parse_args()
 
 # Default configuration
 DEFAULT_CONFIG = {
@@ -733,11 +735,10 @@ else:
                 db = delta
                 
                 # Update weights and biases
-                self.weights[i] -= self.learning_rate * dw
-                self.biases[i] -= self.learning_rate * db
-                
                 if i > 0:
                     delta = np.dot(delta, self.weights[i].T)
+                self.weights[i] -= self.learning_rate * dw
+                self.biases[i] -= self.learning_rate * db
             
             self.training_samples += 1
             return loss
@@ -865,7 +866,7 @@ def generate_visualizations(test_results: List[Dict[str, Any]], network_summary:
     
     try:
         # Set style for better-looking plots
-        plt.style.use('seaborn')
+        plt.style.use('seaborn-v0_8')
         
         # 1. Enhanced Test Results Bar Chart with Multiple Metrics
         plt.figure(figsize=(15, 8))
@@ -928,7 +929,14 @@ def generate_visualizations(test_results: List[Dict[str, Any]], network_summary:
         
         layer_types = [layer["type"] for layer in network_summary["layers"]]
         layer_params = [layer["parameters"] for layer in network_summary["layers"]]
-        layer_sizes = [layer["size"] for layer in network_summary["layers"]]
+        linear_layers = [
+            (index, layer) for index, layer in enumerate(network_summary["layers"])
+            if layer["type"] == "Linear"
+        ]
+        layer_indexes = [index for index, _ in linear_layers]
+        layer_sizes = [layer["output_size"] for _, layer in linear_layers]
+        input_size = linear_layers[0][1]["input_size"] if linear_layers else "N/A"
+        output_size = layer_sizes[-1] if layer_sizes else "N/A"
         
         # Create gradient colors
         colors = plt.cm.viridis(np.linspace(0, 1, len(layer_types)))
@@ -951,11 +959,11 @@ def generate_visualizations(test_results: List[Dict[str, Any]], network_summary:
         
         # Layer size visualization
         ax2 = plt.subplot(212)
-        ax2.plot(range(len(layer_sizes)), layer_sizes, 'o-', linewidth=2, markersize=10)
+        ax2.plot(layer_indexes, layer_sizes, 'o-', linewidth=2, markersize=10)
         
         # Add size labels
-        for i, size in enumerate(layer_sizes):
-            ax2.text(i, size, f'Size: {size}', ha='center', va='bottom')
+        for index, size in zip(layer_indexes, layer_sizes):
+            ax2.text(index, size, f'Size: {size}', ha='center', va='bottom')
         
         ax2.set_xticks(range(len(layer_types)))
         ax2.set_xticklabels(layer_types, rotation=45)
@@ -966,9 +974,9 @@ def generate_visualizations(test_results: List[Dict[str, Any]], network_summary:
         total_params = sum(layer_params)
         summary_text = (
             f'Total Parameters: {total_params:,}\n'
-            f'Input Size: {layer_sizes[0]}\n'
-            f'Output Size: {layer_sizes[-1]}\n'
-            f'Hidden Layers: {len(layer_sizes)-2}'
+            f'Input Size: {input_size}\n'
+            f'Output Size: {output_size}\n'
+            f'Hidden Layers: {max(0, len(linear_layers) - 1)}'
         )
         plt.figtext(0.02, 0.98, summary_text, fontsize=10, 
                    bbox=dict(facecolor='white', alpha=0.8))
@@ -1582,7 +1590,7 @@ def run_tests():
                 "error": "Expected error not thrown"
             })
             
-        except Exception as e:
+        except InferenceError as e:
             inference_time = time.time() - start_time
             
             # Create a detailed error recovery file
@@ -1603,9 +1611,9 @@ def run_tests():
             logger.success("Error handling test passed (expected error caught)")
             test_results.append({
                 "name": "error_handling_test",
-                "passed": False,  # Still false in results for consistency
+                "passed": True,
                 "inferenceTime": inference_time,
-                "mse": 1.0,
+                "mse": 1.0,  # No prediction; excluded from the MSE summary.
                 "outputSize": 0,
                 "error": f"Error during inference: {str(e)}"
             })
@@ -1666,21 +1674,6 @@ def run_tests():
             except Exception as e:
                 logger.error("Error generating detailed network architecture: {}", str(e))
                 
-            # Generate interactive dashboard
-            try:
-                dashboard_path = generate_interactive_dashboard(results, network_summary, vis_files)
-                if dashboard_path:
-                    vis_files['interactive_dashboard'] = dashboard_path
-                    logger.success("Generated interactive dashboard at {}", dashboard_path)
-                    # Print a prominent message about the dashboard
-                    print("\n" + "="*80)
-                    print("INTERACTIVE DASHBOARD")
-                    print(f"An interactive HTML dashboard has been generated at:")
-                    print(f"{dashboard_path}")
-                    print("Open this file in a web browser to view interactive charts and metrics.")
-                    print("="*80 + "\n")
-            except Exception as e:
-                logger.error("Error generating interactive dashboard: {}", str(e))
         except Exception as e:
             logger.error("Error generating visualizations: {}", str(e))
             vis_files = {}
@@ -1732,6 +1725,23 @@ def run_tests():
             "visualizations": list(vis_files.keys()) if vis_files else []
         }
         
+        # Generate interactive dashboard
+        try:
+            dashboard_path = generate_interactive_dashboard(results, network_summary, vis_files)
+            if dashboard_path:
+                vis_files['interactive_dashboard'] = dashboard_path
+                results['visualizations'].append('interactive_dashboard')
+                logger.success("Generated interactive dashboard at {}", dashboard_path)
+                # Print a prominent message about the dashboard
+                print("\n" + "="*80)
+                print("INTERACTIVE DASHBOARD")
+                print(f"An interactive HTML dashboard has been generated at:")
+                print(f"{dashboard_path}")
+                print("Open this file in a web browser to view interactive charts and metrics.")
+                print("="*80 + "\n")
+        except Exception as e:
+            logger.error("Error generating interactive dashboard: {}", str(e))
+
         # Generate detailed test report
         try:
             report_path = 'tests/results/test_report.md'
@@ -2735,23 +2745,12 @@ class timeout:
         signal.alarm(0)
 
 if __name__ == "__main__":
-    # Parse arguments
-    import argparse
-    parser = argparse.ArgumentParser(description="Run neural network tests")
-    parser.add_argument("--visualize", action="store_true", help="Generate visualizations")
-    parser.add_argument("--fallback", action="store_true", help="Force NumPy fallback mode")
-    parser.add_argument("--verbose", action="store_true", help="Enable verbose logging")
-    parser.add_argument("--config", type=str, default="tests/data/neural_config.json", help="Path to config file")
-    parser.add_argument("--retrain", action="store_true", help="Force model retraining")
-    parser.add_argument("--export-vis", type=str, help="Export visualizations to the specified directory")
-    args = parser.parse_args()
-    
     # Load configuration
     config = {}
     try:
-        with open(args.config, "r") as f:
+        with open(config_path, "r") as f:
             config = json.load(f)
-        print(f"Loaded config from {args.config}")
+        print(f"Loaded config from {config_path}")
     except Exception as e:
         print(f"Error loading config: {str(e)}")
         config = {
@@ -2863,6 +2862,8 @@ if __name__ == "__main__":
             else:
                 print(f"Failed to export visualizations to: {export_path}")
         
+        if not results or results["metrics"]["totalTests"] == 0 or results["metrics"]["failedTests"] > 0:
+            sys.exit(1)
         logger.info("Test runner completed successfully")
         
     except Exception as e:

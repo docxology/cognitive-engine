@@ -1,4 +1,4 @@
-import { TestSuite, TestCase, createMockData, assertDeepEqual, measurePerformance, validateSchema } from './utils/testUtils';
+import { registerFixture, TestCase, createMockData, assertDeepEqual, measurePerformance, validateSchema } from './utils/testUtils';
 
 // Mock types and interfaces
 interface MemoryUnit {
@@ -42,7 +42,7 @@ const mockConnection: MemoryConnection = {
   type: 'association'
 };
 
-export default async (suite: TestSuite): Promise<void> => {
+export default registerFixture('memory', async (suite): Promise<void> => {
   console.log('\n💾 Initializing Memory System Tests');
 
   const storageTests: TestCase[] = [
@@ -119,4 +119,4 @@ export default async (suite: TestSuite): Promise<void> => {
   await suite.runTests([...storageTests, ...retrievalTests, ...associativeTests]);
 
   console.log('💾 Completed Memory System Tests\n');
-}; 
+});
