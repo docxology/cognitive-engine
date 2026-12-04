@@ -14,9 +14,13 @@ repository root, use uv to run the checked-in implementation against
 fixed inputs:
 
 ```bash
-uv run --no-project --python 3.12 --with 'networkx==3.7' \
+uv run --no-project --python 3.15.2 --with 'networkx==3.7' \
   python -m unittest discover -s tests -p test_symbolic_offline.py -v
 ```
+
+The three fixture tests pass on CPython 3.14.10 and 3.15.2 with NetworkX
+3.7. Both runtimes reproduce the fixture JSON and diagram byte for byte.
+Use `--python 3.14.10` to repeat the same check on Python 3.14.
 
 The test loads the fixed source files for the symbolic modules directly.
 The package initializer imports the broader hybrid stack, including model
