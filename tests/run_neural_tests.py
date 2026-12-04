@@ -833,10 +833,8 @@ def encode_text(text):
     
     # Hash the text to create a seed
     seed = sum(ord(c) for c in text)
-    np.random.seed(seed)
-    
-    # Generate a "random" embedding
-    embedding = np.random.rand(768)
+    # Preserve the legacy random stream without reseeding NumPy globally.
+    embedding = np.random.RandomState(seed).rand(768)
     
     # Normalize
     embedding = embedding / np.linalg.norm(embedding)
