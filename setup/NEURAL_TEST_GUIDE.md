@@ -61,7 +61,7 @@ This will:
 The neural test runner supports the following options:
 
 - `--visualize`: Generate visualizations and reports
-- `--fallback`: Force NumPy fallback mode if PyTorch is not available
+- `--fallback`: Use the NumPy backend even when PyTorch is installed. The same per-prediction MSE threshold applies.
 - `--verbose`: Enable verbose logging
 - `--config PATH`: Path to a custom configuration file
 - `--retrain`: Force model retraining

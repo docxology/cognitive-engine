@@ -1,4 +1,4 @@
-import { TestSuite, TestCase, createMockData, measurePerformance } from './utils/testUtils';
+import { registerFixture, TestCase, createMockData, measurePerformance } from './utils/testUtils';
 import { ModuleInteraction, SystemMetrics, IntegrationConfig } from './utils/types';
 
 // Mock integration data
@@ -40,7 +40,7 @@ const mockInteraction: ModuleInteraction = {
   timestamp: Date.now()
 };
 
-export default async (suite: TestSuite): Promise<void> => {
+export default registerFixture('integration', async (suite): Promise<void> => {
   console.log('\n🔄 Initializing Integration Tests');
 
   const dependencyTests: TestCase[] = [
@@ -58,21 +58,26 @@ export default async (suite: TestSuite): Promise<void> => {
       name: 'circular_dependencies',
       description: 'Module Dependencies - Circular dependency detection',
       fn: async () => {
-        const config = createMockData(mockConfig);
-        const visited = new Set<string>();
-        
-        const checkCircular = (module: string, path: Set<string>): boolean => {
-          if (path.has(module)) return false;
-          if (visited.has(module)) return true;
-          
-          visited.add(module);
-          path.add(module);
-          
-          const deps = config.dependencies[module] || [];
-          return deps.every(dep => checkCircular(dep, new Set(path)));
+        const isAcyclic = (dependencies: IntegrationConfig['dependencies']): boolean => {
+          const completed = new Set<string>();
+          const active = new Set<string>();
+
+          const check = (module: string): boolean => {
+            if (active.has(module)) return false;
+            if (completed.has(module)) return true;
+
+            active.add(module);
+            const acyclic = (dependencies[module] || []).every(check);
+            active.delete(module);
+            if (acyclic) completed.add(module);
+            return acyclic;
+          };
+
+          return Object.keys(dependencies).every(check);
         };
-        
-        return config.modules.every(module => checkCircular(module, new Set()));
+
+        const acyclicControl = { fractal: ['memory'], memory: [] };
+        return !isAcyclic(mockConfig.dependencies) && isAcyclic(acyclicControl);
       }
     }
   ];
@@ -175,4 +180,4 @@ export default async (suite: TestSuite): Promise<void> => {
   ]);
 
   console.log('🔄 Completed Integration Tests\n');
-}; 
+});
