@@ -50,3 +50,42 @@ class FallbackGradientTests(unittest.TestCase):
 
         model.train_sample(inputs, targets)
         np.testing.assert_allclose(model.weights[0], expected, rtol=0, atol=1e-8)
+
+    def test_text_embeddings_preserve_legacy_vectors_and_global_rng(self):
+        path = Path(__file__).with_name("run_neural_tests.py")
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        encoder, = [
+            node for node in tree.body
+            if isinstance(node, ast.FunctionDef) and node.name == "encode_text"
+        ]
+        namespace = {"np": np, "EMBEDDINGS": {}}
+        exec(compile(ast.Module(body=[encoder], type_ignores=[]), str(path), "exec"), namespace)
+
+        examples = {}
+        for fixture in ("TRAINING_DATA", "test_cases"):
+            rows, = [
+                node.value for node in ast.walk(tree)
+                if isinstance(node, ast.Assign)
+                and any(isinstance(target, ast.Name) and target.id == fixture for target in node.targets)
+            ]
+            examples[fixture] = [
+                ast.literal_eval(value)
+                for row in rows.elts
+                for key, value in zip(row.keys, row.values)
+                if ast.literal_eval(key) == "input"
+            ]
+        self.assertEqual(len(examples["TRAINING_DATA"]), 12)
+        self.assertEqual(len(examples["test_cases"]), 7)
+        initial_state = np.random.get_state()
+        try:
+            for text in examples["TRAINING_DATA"] + examples["test_cases"]:
+                with self.subTest(text=text):
+                    legacy = np.random.RandomState(sum(map(ord, text))).rand(768)
+                    legacy /= np.linalg.norm(legacy)
+                    np.testing.assert_array_equal(namespace["encode_text"](text), legacy)
+            current_state = np.random.get_state()
+            self.assertEqual(current_state[0], initial_state[0])
+            np.testing.assert_array_equal(current_state[1], initial_state[1])
+            self.assertEqual(current_state[2:], initial_state[2:])
+        finally:
+            np.random.set_state(initial_state)
