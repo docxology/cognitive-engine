@@ -1,0 +1,52 @@
+"""Check the standalone NumPy fixture's backpropagation against finite differences."""
+
+import ast
+from pathlib import Path
+import unittest
+
+import numpy as np
+
+
+def load_fallback_class():
+    # The CLI runner parses arguments and writes files at import time. Load
+    # only the class under test so the numerical check has no CLI side effects.
+    path = Path(__file__).with_name("run_neural_tests.py")
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    network_class, = [
+        node for node in ast.walk(tree)
+        if isinstance(node, ast.ClassDef) and node.name == "NumpyNeuralNetwork"
+    ]
+    namespace = {"np": np}
+    exec(compile(ast.Module(body=[network_class], type_ignores=[]), str(path), "exec"), namespace)
+    return namespace["NumpyNeuralNetwork"]
+
+
+class FallbackGradientTests(unittest.TestCase):
+    def test_hidden_weight_step_matches_finite_difference(self):
+        model = load_fallback_class()({
+            "layers": [{"size": 2}, {"size": 2}, {"size": 1}],
+            "learningRate": 0.1,
+            "activationFunction": "relu",
+        })
+        model.weights = [np.array([[0.2, 0.4], [0.3, 0.2]]), np.array([[0.5], [0.8]])]
+        model.biases = [np.array([0.2, 0.1]), np.array([0.15])]
+        inputs = np.array([1.0, 0.6])
+        targets = np.array([0.2])
+
+        def loss():
+            prediction = model.predict(inputs)
+            return np.mean((prediction - targets) ** 2)
+
+        epsilon = 1e-6
+        expected = model.weights[0].copy()
+        for index, value in np.ndenumerate(expected):
+            model.weights[0][index] = value + epsilon
+            above = loss()
+            model.weights[0][index] = value - epsilon
+            below = loss()
+            model.weights[0][index] = value
+            derivative = (above - below) / (2 * epsilon)
+            expected[index] -= model.learning_rate * derivative
+
+        model.train_sample(inputs, targets)
+        np.testing.assert_allclose(model.weights[0], expected, rtol=0, atol=1e-8)

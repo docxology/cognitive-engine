@@ -1,8 +1,9 @@
-import { TestSuite, TestCase, createMockData, validateSchema } from './utils/testUtils';
+import { registerFixture, TestCase, createMockData, validateSchema } from './utils/testUtils';
 import { NeuralNetworkConfig, ModelMetrics, TrainingData, TestResult } from './utils/types';
-import fs from 'fs';
-import path from 'path';
-import { execSync } from 'child_process';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 
 // Mock training data
 const mockTrainingData: TrainingData = {
@@ -78,47 +79,34 @@ interface PythonTestResult {
   };
 }
 
-// Helper function to load Python test results
-function loadPythonTestResults(): PythonTestResult | null {
+// Run the signed synthetic configuration in a fresh directory so committed
+// reports and checkpoints cannot satisfy or affect the fixture.
+function runPythonFixture() {
+  const directory = fs.mkdtempSync(path.join(tmpdir(), 'cognitive-engine-neural-'));
   try {
-    const resultsPath = path.join(process.cwd(), 'tests/results/neural_test_results.json');
-    if (fs.existsSync(resultsPath)) {
-      const resultData = fs.readFileSync(resultsPath, 'utf8');
-      return JSON.parse(resultData) as PythonTestResult;
-    }
-  } catch (error) {
-    console.error('Error loading Python test results:', error);
-  }
-  return null;
-}
-
-// Helper function to run Python tests if needed
-function runPythonTests(): boolean {
-  try {
-    // Run the Python test runner with fallback mode
-    console.log('Running Python neural tests...');
-    execSync('python3 tests/run_neural_tests.py --fallback', { 
+    const runner = path.resolve('tests/run_neural_tests.py');
+    const config = path.resolve('tests/data/neural_config.json');
+    const run = spawnSync('python3', [runner, '--fallback', '--visualize', '--config', config], {
+      cwd: directory,
+      env: { ...process.env, MPLBACKEND: 'Agg' },
       stdio: 'inherit',
-      timeout: 60000 // 60 seconds timeout
+      timeout: 60_000
     });
-    return true;
-  } catch (error) {
-    console.error('Error running Python tests:', error);
-    return false;
+    if (run.error) throw run.error;
+    const resultsPath = path.join(directory, 'tests/results/neural_test_results.json');
+    const results = fs.existsSync(resultsPath)
+      ? JSON.parse(fs.readFileSync(resultsPath, 'utf8')) as PythonTestResult
+      : null;
+    const visualization = fs.existsSync(path.join(directory, 'visualizations', 'visualization_report.html'));
+    return { results, visualization, status: run.status };
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
   }
 }
 
-export default async (suite: TestSuite): Promise<void> => {
+export default registerFixture('neural', async (suite): Promise<void> => {
   console.log('\n🧠 Initializing Neural Network Tests');
-
-  // Load Python test results or run tests if needed
-  let pythonResults = loadPythonTestResults();
-  if (!pythonResults) {
-    console.log('No Python test results found. Running Python tests...');
-    if (runPythonTests()) {
-      pythonResults = loadPythonTestResults();
-    }
-  }
+  const { results: pythonResults, visualization, status } = runPythonFixture();
 
   // Log Python test results if available
   if (pythonResults) {
@@ -275,8 +263,8 @@ export default async (suite: TestSuite): Promise<void> => {
       description: 'Learning - Safe-to-fail capabilities',
       fn: async () => {
         if (pythonResults) {
-          // At least some tests should have passed even if there were errors
-          return pythonResults.metrics.passedTests > 0;
+          // An expected exception cannot count as a successful prediction.
+          return pythonResults.testResults.some(result => result.passed && result.outputSize > 0);
         }
         return true; // Skip if no Python results
       }
@@ -294,9 +282,7 @@ export default async (suite: TestSuite): Promise<void> => {
                metrics.learningCurve !== undefined &&
                metrics.confusionMatrix !== undefined;
                
-        // Check for visualization files
-        const vizExists = fs.existsSync('visualizations');
-        return valid && vizExists;
+        return valid && visualization;
       }
     },
     {
@@ -360,7 +346,7 @@ export default async (suite: TestSuite): Promise<void> => {
       description: 'Integration - Python to TypeScript bridge',
       fn: async () => {
         // This test specifically checks if Python results are available
-        return pythonResults !== null;
+        return status === 0 && pythonResults !== null;
       }
     }
   ];
@@ -375,4 +361,4 @@ export default async (suite: TestSuite): Promise<void> => {
   ]);
 
   console.log('🧠 Completed Neural Network Tests\n');
-}; 
+}, 70_000);

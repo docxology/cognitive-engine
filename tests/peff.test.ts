@@ -1,4 +1,4 @@
-import { TestSuite, TestCase, createMockData, assertDeepEqual, measurePerformance, validateSchema } from './utils/testUtils';
+import { registerFixture, TestCase, createMockData, assertDeepEqual, measurePerformance, validateSchema } from './utils/testUtils';
 
 // Mock types and interfaces
 interface SystemState {
@@ -54,7 +54,7 @@ const mockEmotion: EmotionalState = {
   arousal: 0.6
 };
 
-export default async (suite: TestSuite): Promise<void> => {
+export default registerFixture('peff', async (suite): Promise<void> => {
   console.log('\n✨ Initializing Paradise Energy Fractal Force Tests');
 
   const optimizationTests: TestCase[] = [
@@ -150,4 +150,4 @@ export default async (suite: TestSuite): Promise<void> => {
   await suite.runTests([...optimizationTests, ...ethicsTests, ...securityTests, ...emotionalTests]);
 
   console.log('✨ Completed Paradise Energy Fractal Force Tests\n');
-}; 
+});

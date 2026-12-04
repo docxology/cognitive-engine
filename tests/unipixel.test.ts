@@ -1,4 +1,4 @@
-import { TestSuite, TestCase, createMockData, assertDeepEqual, measurePerformance, validateSchema } from './utils/testUtils';
+import { registerFixture, TestCase, createMockData, assertDeepEqual, measurePerformance, validateSchema } from './utils/testUtils';
 
 // Mock types and interfaces
 interface Unipixel {
@@ -42,7 +42,7 @@ const mockInteraction: LayerInteraction = {
   type: 'feedforward'
 };
 
-export default async (suite: TestSuite): Promise<void> => {
+export default registerFixture('unipixel', async (suite): Promise<void> => {
   console.log('\n⚛️ Initializing Unipixel Registry Tests');
 
   const inferenceTests: TestCase[] = [
@@ -118,4 +118,4 @@ export default async (suite: TestSuite): Promise<void> => {
   await suite.runTests([...inferenceTests, ...representationTests, ...stateTests]);
 
   console.log('⚛️ Completed Unipixel Registry Tests\n');
-}; 
+});

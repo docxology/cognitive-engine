@@ -1,4 +1,5 @@
-import { reportTest } from '../setup';
+import { isDeepStrictEqual } from 'node:util';
+import { reportTest, testReports } from '../setup';
 
 export interface TestContext {
   moduleName: string;
@@ -40,14 +41,27 @@ export const createMockData = <T>(template: T): T => {
   return { ...template };
 };
 
-export const assertDeepEqual = (actual: any, expected: any): boolean => {
-  try {
-    expect(actual).toEqual(expected);
-    return true;
-  } catch {
-    return false;
+export const assertDeepEqual = isDeepStrictEqual;
+
+type Fixture = (suite: TestSuite) => Promise<void>;
+
+export function registerFixture(moduleName: string, fixture: Fixture, timeout?: number): Fixture {
+  if (typeof test === 'function') {
+    test(moduleName, async () => {
+      const firstReport = testReports.length;
+      await fixture(new TestSuite({ moduleName, emoji: '🧪' }));
+      const reports = testReports.slice(firstReport);
+      if (reports.length === 0) {
+        throw new Error(`No fixture checks ran for ${moduleName}`);
+      }
+      const failures = reports.filter(report => !report.passed);
+      if (failures.length > 0) {
+        throw new Error(failures.map(report => report.details).join('\n'));
+      }
+    }, timeout);
   }
-};
+  return fixture;
+}
 
 export const measurePerformance = async (fn: () => Promise<any>): Promise<number> => {
   const start = process.hrtime.bigint();

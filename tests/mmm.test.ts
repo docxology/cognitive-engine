@@ -1,4 +1,4 @@
-import { TestSuite, TestCase, createMockData, assertDeepEqual, measurePerformance, validateSchema } from './utils/testUtils';
+import { registerFixture, TestCase, createMockData, assertDeepEqual, measurePerformance, validateSchema } from './utils/testUtils';
 
 // Mock types and interfaces
 interface Pattern {
@@ -40,7 +40,7 @@ const mockPrediction: Prediction = {
   confidence: 0.85
 };
 
-export default async (suite: TestSuite): Promise<void> => {
+export default registerFixture('mmm', async (suite): Promise<void> => {
   console.log('\n🔮 Initializing Magical Math Model Tests');
 
   const patternTests: TestCase[] = [
@@ -116,4 +116,4 @@ export default async (suite: TestSuite): Promise<void> => {
   await suite.runTests([...patternTests, ...modelingTests, ...predictionTests]);
 
   console.log('🔮 Completed Magical Math Model Tests\n');
-}; 
+});
