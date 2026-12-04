@@ -88,6 +88,10 @@ The neural network can be configured using `tests/data/neural_config.json`:
 }
 ```
 
+PyTorch selects the training update from `optimizer`. The NumPy fallback uses
+stochastic gradient descent with the configured `learningRate`. Its
+`networkSummary.optimizer` field echoes the configuration value when supplied.
+
 ## Command Line Options
 
 The test system supports multiple command line options:
