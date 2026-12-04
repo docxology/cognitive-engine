@@ -5,6 +5,10 @@ dependencies in [requirements.txt](../requirements.txt). Its package
 metadata requires Python 3.11 or newer. The TypeScript fixture scripts are
 declared separately in [package.json](../package.json).
 
+To check the source distribution, run `uv build --sdist` from the checkout,
+then run `uv build --wheel dist/*.tar.gz` with one source archive in `dist/`.
+The wheel build reads the dependencies from the archive.
+
 The standalone symbolic check needs Python and NetworkX. From the
 repository root, use uv to run the checked-in implementation against
 fixed inputs:
