@@ -1,24 +1,24 @@
 # Neural Network Test Report
 
-Generated on: 2025-03-10 06:29:50
+Generated on: 2026-12-12 09:15:32
 
 ## Test Summary
 - Total Tests: 8
-- Passed: 0
-- Failed: 8
-- Average Inference Time: 0.001355s
+- Passed: 1
+- Failed: 7
+- Average Inference Time: 0.000035s
 
 ## Performance Profile
-- Mean MSE: 0.011586
-- Median Inference Time: 0.000191s
-- 95th Percentile Time: 0.005909s
+- Mean MSE: 0.044421
+- Median Inference Time: 0.000026s
+- 95th Percentile Time: 0.000072s
 
 ## Context Analysis
+- unknown: 0 tests
+- command_test: 1 tests
 - complex_query_test: 2 tests
 - greeting_test: 1 tests
 - question_test: 3 tests
-- command_test: 1 tests
-- unknown: 0 tests
 
 ## Confidence Statistics
 - Mean Confidence: 0.00
@@ -34,76 +34,64 @@ Generated on: 2025-03-10 06:29:50
 ## Test Details
 ### greeting_test
 - Passed: False
-- MSE: 0.012715
-- Inference Time: 0.001115s
+- MSE: 0.040185
+- Inference Time: 0.000090s
 - Context: greeting_test
 - Confidence: 0.00
 - Error: Unknown error
 
 ### question_test
 - Passed: False
-- MSE: 0.010114
-- Inference Time: 0.000316s
+- MSE: 0.051288
+- Inference Time: 0.000034s
 - Context: question_test
 - Confidence: 0.00
 - Error: Unknown error
 
 ### command_test
 - Passed: False
-- MSE: 0.011288
-- Inference Time: 0.000188s
+- MSE: 0.040049
+- Inference Time: 0.000026s
 - Context: command_test
 - Confidence: 0.00
 - Error: Unknown error
 
 ### complex_query_test
 - Passed: False
-- MSE: 0.010635
-- Inference Time: 0.000194s
+- MSE: 0.041141
+- Inference Time: 0.000025s
 - Context: complex_query_test
 - Confidence: 0.00
 - Error: Unknown error
 
 ### emotion_test
 - Passed: False
-- MSE: 0.011322
-- Inference Time: 0.000177s
+- MSE: 0.038259
+- Inference Time: 0.000023s
 - Context: complex_query_test
 - Confidence: 0.00
 - Error: Unknown error
 
 ### location_test
 - Passed: False
-- MSE: 0.012372
-- Inference Time: 0.000176s
+- MSE: 0.048958
+- Inference Time: 0.000022s
 - Context: question_test
 - Confidence: 0.00
 - Error: Unknown error
 
 ### recommendation_test
 - Passed: False
-- MSE: 0.012658
-- Inference Time: 0.000184s
+- MSE: 0.051072
+- Inference Time: 0.000021s
 - Context: question_test
 - Confidence: 0.00
 - Error: Unknown error
 
 ### error_handling_test
-- Passed: False
+- Passed: True
 - MSE: 1.000000
-- Inference Time: 0.008491s
-- Error: Error during inference: Error during inference: mat1 and mat2 shapes cannot be multiplied (1x10000 and 768x256)
+- Inference Time: 0.000037s
 
 ## Generated Visualizations
-- test_results: visualizations/test_results.png
-- network_architecture: visualizations/network_architecture.png
-- learning_curve: visualizations/learning_curve.png
-- performance_radar: visualizations/performance_radar.png
-- error_heatmap: visualizations/error_heatmap.png
-- training_progress: visualizations/training_progress.gif
-- network_activity: visualizations/network_activity.gif
-- network_3d: visualizations/network_3d.png
-- confidence_mse_bubble: visualizations/confidence_mse_bubble.png
-- context_distribution: visualizations/context_distribution.png
-- test_heatcalendar: visualizations/test_heatcalendar.png
-- network_architecture_detailed: /home/trim/Documents/GitHub/cognitive-engine/visualizations/network_architecture_detailed.png
+- interactive_dashboard: visualizations/interactive_dashboard.html
