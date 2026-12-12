@@ -1,7 +1,8 @@
-"""Check the standalone NumPy fixture's backpropagation against finite differences."""
+"""Check the standalone NumPy fixture's backpropagation and fixed-seed accuracy."""
 
 import ast
 from concurrent.futures import ThreadPoolExecutor
+import json
 from pathlib import Path
 import unittest
 import threading
@@ -21,6 +22,56 @@ def load_fallback_class():
     namespace = {"np": np}
     exec(compile(ast.Module(body=[network_class], type_ignores=[]), str(path), "exec"), namespace)
     return namespace["NumpyNeuralNetwork"]
+
+
+def load_fallback_fixture():
+    # Load the fixture pieces the runner trains and scores, without its CLI and
+    # visualization side effects.
+    path = Path(__file__).with_name("run_neural_tests.py")
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    network_class, = [
+        node for node in ast.walk(tree)
+        if isinstance(node, ast.ClassDef) and node.name == "NumpyNeuralNetwork"
+    ]
+    functions = {
+        node.name: node for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name in ("encode_text", "encode_output")
+    }
+    encoder, output_encoder = functions["encode_text"], functions["encode_output"]
+    state, = [
+        node for node in tree.body
+        if isinstance(node, ast.Assign)
+        and any(isinstance(target, ast.Name) and target.id == "_TEXT_EMBEDDING_RNG"
+                for target in node.targets)
+    ]
+    fixture = {"np": np, "threading": threading, "EMBEDDINGS": {}}
+    exec(compile(ast.Module(body=[state, encoder, output_encoder], type_ignores=[]), str(path), "exec"), fixture)
+
+    network = {"np": np}
+    exec(compile(ast.Module(body=[network_class], type_ignores=[]), str(path), "exec"), network)
+
+    rows, = [
+        node.value for node in ast.walk(tree)
+        if isinstance(node, ast.Assign)
+        and any(isinstance(target, ast.Name) and target.id == "TRAINING_DATA"
+                for target in node.targets)
+    ]
+    training = []
+    for row in rows.elts:
+        values = {}
+        for key, value in zip(row.keys, row.values):
+            name = ast.literal_eval(key)
+            if name in ("input", "expectedOutput"):
+                values[name] = ast.literal_eval(value)
+        training.append((values["input"], values["expectedOutput"]))
+
+    cases, = [
+        ast.literal_eval(node.value) for node in ast.walk(tree)
+        if isinstance(node, ast.Assign)
+        and any(isinstance(target, ast.Name) and target.id == "test_cases"
+                for target in node.targets)
+    ]
+    return network["NumpyNeuralNetwork"], fixture, training, cases
 
 
 class FallbackGradientTests(unittest.TestCase):
@@ -119,3 +170,40 @@ class FallbackGradientTests(unittest.TestCase):
             self.assertEqual(current_state[2:], initial_state[2:])
         finally:
             np.random.set_state(initial_state)
+
+
+class FallbackAccuracyTests(unittest.TestCase):
+    def test_fixed_seed_mse_stays_within_measured_envelope(self):
+        network, fixture, training, cases = load_fallback_fixture()
+        config_path = Path(__file__).resolve().parent.parent / "tests/data/neural_config.json"
+        config = json.loads(config_path.read_text(encoding="utf-8"))
+
+        initial_state = np.random.get_state()
+        try:
+            # Fixed protocol: seed, build the configured network, then run the
+            # runner's 50 SGD epochs over TRAINING_DATA in file order.
+            np.random.seed(0)
+            model = network(config)
+            for _ in range(50):
+                for text, label in training:
+                    model.train_sample(fixture["encode_text"](text), fixture["encode_output"](label))
+
+            measured = {}
+            for case in cases:
+                prediction = model.predict(fixture["encode_text"](case["input"]))
+                measured[case["name"]] = float(
+                    np.mean((prediction - fixture["encode_output"](case["expected"])) ** 2)
+                )
+        finally:
+            np.random.set_state(initial_state)
+
+        self.assertEqual(len(measured), 7)
+        worst_case = max(measured, key=measured.get)
+        # The suite cutoff is mse < 0.01 and the fallback currently misses it.
+        # Pin the measured seed-0 envelope so accuracy regressions are visible.
+        self.assertLess(
+            measured[worst_case],
+            0.051,
+            f"{worst_case} MSE {measured[worst_case]:.9f} exceeds the measured "
+            f"fixed-seed envelope (0.050180163); the 0.01 contract cutoff is unchanged",
+        )
