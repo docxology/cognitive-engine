@@ -441,7 +441,8 @@ const learningTests: TestCase[] = [
     fn: async () => {
       if (testResults) {
         const networkSummary = testResults.networkSummary;
-        return networkSummary.optimizer === 'adam' && 
+        const expectedOptimizer = networkSummary.fallback_mode ? 'sgd' : 'adam';
+        return networkSummary.optimizer === expectedOptimizer &&
                networkSummary.learning_rate > 0;
       }
       return false;

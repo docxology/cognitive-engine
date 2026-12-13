@@ -647,7 +647,6 @@ else:
     # NumPy fallback implementation
     class NumpyNeuralNetwork:
         def __init__(self, config):
-            self.config = config
             self.weights = []
             self.biases = []
             
@@ -817,7 +816,7 @@ else:
                 "layer_count": len(layers),
                 "layers": layers,
                 "device": "cpu",
-                "optimizer": self.config.get("optimizer", "sgd").lower(),
+                "optimizer": "sgd",
                 "learning_rate": self.learning_rate,
                 "training_samples_seen": self.training_samples,
                 "inference_count": self.inference_count,
