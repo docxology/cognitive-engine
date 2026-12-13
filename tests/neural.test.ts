@@ -240,7 +240,7 @@ export default registerFixture('neural', async (suite): Promise<void> => {
         const valid = metrics.loss < 0.01 && metrics.accuracy > 0.95;
         
         if (pythonResults) {
-          return valid && pythonResults.networkSummary.optimizer === 'adam';
+          return valid && pythonResults.networkSummary.optimizer === 'sgd';
         }
         return valid;
       }

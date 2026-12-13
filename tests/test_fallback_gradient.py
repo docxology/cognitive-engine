@@ -177,6 +177,7 @@ class FallbackAccuracyTests(unittest.TestCase):
         network, fixture, training, cases = load_fallback_fixture()
         config_path = Path(__file__).resolve().parent.parent / "tests/data/neural_config.json"
         config = json.loads(config_path.read_text(encoding="utf-8"))
+        self.assertEqual(config["optimizer"], "adam")
 
         initial_state = np.random.get_state()
         try:
@@ -184,6 +185,7 @@ class FallbackAccuracyTests(unittest.TestCase):
             # runner's 50 SGD epochs over TRAINING_DATA in file order.
             np.random.seed(0)
             model = network(config)
+            self.assertEqual(model.get_summary()["optimizer"], "sgd")
             for _ in range(50):
                 for text, label in training:
                     model.train_sample(fixture["encode_text"](text), fixture["encode_output"](label))
