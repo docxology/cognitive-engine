@@ -11,6 +11,7 @@
     "test:mmm": "jest tests/mmm.test.ts",
     "test:codeexec": "jest tests/codeexec.test.ts",
     "test:peff": "jest tests/peff.test.ts",
+    "test:python-bridge": "jest tests/python-bridge.test.ts",
     "test:all": "jest tests/*.test.ts --verbose",
     "test:runner": "ts-node tests/runner.ts"
   },

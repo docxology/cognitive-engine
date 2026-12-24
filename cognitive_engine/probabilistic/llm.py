@@ -51,41 +51,64 @@ class LLMConfig:
         }
 
 
+class LLMConfigurationError(RuntimeError):
+    """
+    Raised when an LLM interface has no usable client configured.
+    """
+
+
 class LLMInterface:
     """
     Interface for interacting with Language Models in the probabilistic system.
+
+    An ``LLMInterface`` does not fabricate completions. It requires a client
+    callable, supplied through constructor injection, that accepts the rendered
+    prompt string and returns either a string or a response dictionary.
+    Without a client, ``process`` and ``reason`` raise ``LLMConfigurationError``
+    before any output can be returned or persisted.
     """
     
-    def __init__(self, model: str = "gpt-4", config: Optional[LLMConfig] = None):
+    def __init__(
+        self,
+        model: str = "gpt-4",
+        config: Optional[LLMConfig] = None,
+        client: Optional[Callable[[str], Any]] = None
+    ):
         """
         Initialize the LLM interface.
         
         Args:
             model: Name of the model to use
             config: Configuration for the LLM
+            client: Callable that accepts a prompt and returns a response
+                string or dictionary. Offline and test doubles are injected
+                here; production callers supply a configured API client.
         """
         self.config = config or LLMConfig(model=model)
-        self._init_client()
+        self._init_client(client)
         
-    def _init_client(self):
+    def _init_client(self, client: Optional[Callable[[str], Any]] = None):
         """
         Initialize the LLM client.
-        
-        This is a placeholder. In a real implementation, this would initialize
-        the appropriate client for the chosen LLM service.
+
+        This interface does not bundle a provider client. Callers must inject a
+        client callable; see the class docstring.
         """
-        # In a real implementation, this would initialize the appropriate client
-        # Example for OpenAI:
-        # try:
-        #     import openai
-        #     openai.api_key = self.config.api_key
-        #     self.client = openai.OpenAI()
-        # except ImportError:
-        #     print("OpenAI package not installed. Please install it with 'pip install openai'")
-        #     self.client = None
+        self.client = client
         
-        # For this skeleton implementation, we'll just set a dummy client
-        self.client = None
+    def _require_client(self) -> Callable[[str], Any]:
+        if self.client is None:
+            raise LLMConfigurationError(
+                "LLMInterface has no client configured. Pass a client callable "
+                "to LLMInterface(client=...), or inject a neural_system into "
+                "HybridCognitiveEngine. Offline tests must supply an explicit "
+                "test double."
+            )
+        return self.client
+
+    def _call_client(self, prompt: str) -> Any:
+        client = self._require_client()
+        return client(prompt)
         
     def process(
         self, 
@@ -102,19 +125,17 @@ class LLMInterface:
             memories: Relevant memories to include
             
         Returns:
-            LLM processing results
+            LLM processing results, either the client's response dictionary or
+            ``{"input": input_data, "completion": <client string>}``.
         """
-        # In a real implementation, this would call the LLM API with the input
-        
-        # Create the prompt with context and memories
         prompt = self._create_prompt(input_data, symbolic_context, memories)
+        response = self._call_client(prompt)
         
-        # For this skeleton implementation, we'll just return a dummy response
+        if isinstance(response, dict):
+            return {"input": input_data, **response}
         return {
             "input": input_data,
-            "completion": f"This is a simulated LLM response for: {input_data}",
-            "insights": ["Insight 1", "Insight 2"],
-            "confidence": 0.8
+            "completion": str(response)
         }
     
     def reason(
@@ -132,19 +153,17 @@ class LLMInterface:
             memories: Relevant memories to include
             
         Returns:
-            LLM reasoning results
+            LLM reasoning results, either the client's response dictionary or
+            ``{"query": query, "conclusion": <client string>}``.
         """
-        # Create a prompt specifically for reasoning
         prompt = self._create_reasoning_prompt(query, symbolic_reasoning, memories)
+        response = self._call_client(prompt)
         
-        # For this skeleton implementation, we'll just return a dummy response
+        if isinstance(response, dict):
+            return {"query": query, **response}
         return {
             "query": query,
-            "steps": [
-                {"step": 4, "operation": "analyze_neural", "result": "Neural analysis of query semantics"},
-                {"step": 5, "operation": "generate_insights", "result": "Generated probabilistic insights"}
-            ],
-            "conclusion": "Neural reasoning conclusion based on semantic understanding"
+            "conclusion": str(response)
         }
     
     def _create_prompt(
