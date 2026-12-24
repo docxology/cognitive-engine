@@ -2,8 +2,9 @@
 
 ## Layout
 
-- Python implements the engine. The separate TypeScript fixture layer lives in `tests/*.test.ts` (package
-  scripts in `package.json`, e.g. `npm test`, `test:fractal`, `test:mmm`).
+- Python implements the engine. The separate TypeScript fixture harness lives in `tests/*.test.ts` (package
+  scripts in `package.json`, e.g. `npm test`, `test:fractal`, `test:mmm`). Those mock fixtures do not exercise
+  the Python modules; `tests/python-bridge.test.ts` is the Jest entry point that spawns Python production code.
   Python/TS hybrid elements noted in `setup.py` and `requirements.txt` at
   repo root.
 - `docs/` mirrors module names: `fractal.md`, `probabilistic.md`,

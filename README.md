@@ -11,6 +11,7 @@ can be inspected independently of the hybrid engine.
   symbolic behavior and the pinned render procedure.
 - [Citation](CITATION.cff) and [license](LICENSE) identify the software.
 
-The project also includes a separate TypeScript fixture layer.
-Archived reports, coverage, model files, and visualizations record
-earlier experiments.
+The project also includes a separate TypeScript fixture harness. Its mock
+suites do not exercise the Python implementation; `tests/python-bridge.test.ts`
+spawns Python and checks selected public contracts. Archived reports, coverage,
+model files, and visualizations record earlier experiments.

@@ -6,7 +6,7 @@ from typing import Dict, List, Any, Optional, Union
 import json
 
 from cognitive_engine.fractal import FractalSystem
-from cognitive_engine.probabilistic import LLMInterface, ProbabilisticEngine
+from cognitive_engine.probabilistic import LLMInterface
 from cognitive_engine.memory import PervasiveMemory
 from cognitive_engine.unipixel import UnipixelRegistry
 from cognitive_engine.mmm import MagicalMathModel
@@ -27,7 +27,7 @@ class HybridCognitiveEngine:
     def __init__(
         self,
         symbolic_system: Optional[FractalSystem] = None,
-        neural_system: Optional[Union[LLMInterface, ProbabilisticEngine]] = None,
+        neural_system: Optional[Any] = None,
         memory_system: Optional[PervasiveMemory] = None,
         unipixel_registry: Optional[UnipixelRegistry] = None,
         mmm: Optional[MagicalMathModel] = None,
@@ -59,7 +59,10 @@ class HybridCognitiveEngine:
                 raise ValueError(
                     "use_llm=False requires an explicit neural_system to be supplied"
                 )
-            self.neural = LLMInterface(model=self.config.get('llm_model', 'gpt-4'))
+            self.neural = LLMInterface(
+                model=self.config.get('llm_model', 'gpt-4'),
+                client=self.config.get('llm_client')
+            )
         
         self.memory = memory_system or PervasiveMemory()
         

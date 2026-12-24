@@ -1,17 +1,6 @@
 """
 MMM (Magical Math Model): 7 layers of cognitive motor for pattern finding.
-
-This is a convenience module that imports from cognitive_engine.mmm
 """
-
-from cognitive_engine.mmm import MagicalMathModel, CognitivePattern, PatternType, LayerFunction
-
-__all__ = [
-    'MagicalMathModel',
-    'CognitivePattern',
-    'PatternType',
-    'LayerFunction'
-]
 
 from typing import Dict, List, Any, Optional, Union, Callable, Tuple
 import numpy as np
@@ -19,6 +8,7 @@ import networkx as nx
 from enum import Enum
 import time
 import json
+import re
 
 
 class PatternType(Enum):
@@ -449,18 +439,66 @@ class MagicalMathModel:
             "timestamp": time.time()
         }
     
-    # Placeholder implementations for pattern detection methods
+    # Pattern detection methods
+    #
+    # Element grammar: detectors accept a list of element ID strings. Detectors
+    # that inspect structure split IDs on the separators `_`, `-`, `.`, `/`, and
+    # `:`. Numeric suffixes (for example ``item_1``, ``item_2``) are interpreted
+    # as sequence indices.
+    @staticmethod
+    def _tokens(element_id: str) -> List[str]:
+        """Split an element ID into structural tokens."""
+        return [token for token in re.split(r'[_\-./:]+', str(element_id)) if token]
+
+    @staticmethod
+    def _split_element(element_id: str) -> Tuple[str, str]:
+        """Split an element ID into a head and tail at the final separator."""
+        text = str(element_id)
+        positions = [text.rfind(sep) for sep in '_-./:']
+        position = max(positions)
+        if position <= 0 or position == len(text) - 1:
+            return text, ''
+        return text[:position], text[position + 1:]
+
+    @staticmethod
+    def _trailing_int(element_id: str) -> Optional[Tuple[str, int]]:
+        """Return ``(prefix, number)`` when an ID ends in an integer."""
+        match = re.match(r'^(.*?)(\d+)$', str(element_id))
+        if not match:
+            return None
+        return match.group(1), int(match.group(2))
+
     def _detect_repetition(self, elements: List[str]) -> List[CognitivePattern]:
-        """Detect repetition patterns."""
-        # In a real implementation, this would analyze elements for repetitive structures
-        # This is a placeholder that returns an empty list
-        return []
-    
+        """Detect repeated element IDs within the supplied sequence."""
+        counts: Dict[str, int] = {}
+        for element_id in elements:
+            counts[element_id] = counts.get(element_id, 0) + 1
+
+        repeated = [element_id for element_id, count in counts.items() if count > 1]
+        if not repeated:
+            return []
+
+        pattern = CognitivePattern(
+            pattern_type=PatternType.REPETITION,
+            elements=repeated,
+            layers=[],
+            description=f"Repeated elements: {', '.join(repeated)}",
+            confidence=1.0
+        )
+        pattern.add_metadata('frequency', {element_id: counts[element_id] for element_id in repeated})
+        return [pattern]
+
     def _detect_symmetry(self, elements: List[str]) -> List[CognitivePattern]:
-        """Detect symmetry patterns."""
-        # In a real implementation, this would analyze elements for symmetric structures
-        # This is a placeholder that returns an empty list
-        return []
+        """Detect element sequences that are palindromic."""
+        if len(elements) < 3 or elements != list(reversed(elements)):
+            return []
+        return [CognitivePattern(
+            pattern_type=PatternType.SYMMETRY,
+            elements=list(elements),
+            layers=[],
+            description=f"Symmetric sequence around {elements[len(elements) // 2]}",
+            confidence=1.0
+        )]
     
     def _detect_hierarchy(self, elements: List[str]) -> List[CognitivePattern]:
         """Detect hierarchy patterns."""
@@ -491,28 +529,120 @@ class MagicalMathModel:
         return patterns
     
     def _detect_sequence(self, elements: List[str]) -> List[CognitivePattern]:
-        """Detect sequence patterns."""
-        # In a real implementation, this would analyze elements for sequential patterns
-        # This is a placeholder that returns an empty list
-        return []
-    
+        """Detect IDs with a shared prefix and arithmetic numeric suffix."""
+        groups: Dict[str, List[Tuple[int, str]]] = {}
+        for element_id in elements:
+            parsed = self._trailing_int(element_id)
+            if parsed is None:
+                continue
+            prefix, number = parsed
+            groups.setdefault(prefix, []).append((number, element_id))
+
+        patterns = []
+        for prefix, entries in groups.items():
+            if len(entries) < 3:
+                continue
+            entries.sort(key=lambda item: item[0])
+            steps = {
+                entries[index + 1][0] - entries[index][0]
+                for index in range(len(entries) - 1)
+            }
+            if len(steps) != 1:
+                continue
+            step = next(iter(steps))
+            if step == 0:
+                continue
+            pattern = CognitivePattern(
+                pattern_type=PatternType.SEQUENCE,
+                elements=[element_id for _, element_id in entries],
+                layers=[],
+                description=f"Arithmetic sequence for prefix '{prefix}' with step {step}",
+                confidence=1.0
+            )
+            pattern.add_metadata('prefix', prefix)
+            pattern.add_metadata('step', step)
+            pattern.add_metadata('values', [number for number, _ in entries])
+            patterns.append(pattern)
+        return patterns
+
     def _detect_analogy(self, elements: List[str]) -> List[CognitivePattern]:
-        """Detect analogy patterns."""
-        # In a real implementation, this would analyze elements for analogical relationships
-        # This is a placeholder that returns an empty list
-        return []
-    
+        """Detect shared tails across two distinct heads (``head:tail``)."""
+        groups: Dict[str, List[Tuple[str, str]]] = {}
+        for element_id in elements:
+            head, tail = self._split_element(element_id)
+            if not tail:
+                continue
+            groups.setdefault(tail, []).append((head, element_id))
+
+        patterns = []
+        for tail, entries in groups.items():
+            heads = {head for head, _ in entries}
+            if len(heads) < 2:
+                continue
+            pattern = CognitivePattern(
+                pattern_type=PatternType.ANALOGY,
+                elements=[element_id for _, element_id in entries],
+                layers=[],
+                description=f"Analogy sharing '{tail}' across heads {', '.join(sorted(heads))}",
+                confidence=0.9
+            )
+            pattern.add_metadata('tail', tail)
+            pattern.add_metadata('heads', sorted(heads))
+            patterns.append(pattern)
+        return patterns
+
     def _detect_transformation(self, elements: List[str]) -> List[CognitivePattern]:
-        """Detect transformation patterns."""
-        # In a real implementation, this would analyze elements for transformation patterns
-        # This is a placeholder that returns an empty list
-        return []
-    
+        """Detect a head substitution that preserves the same tail."""
+        groups: Dict[str, List[Tuple[str, str]]] = {}
+        for element_id in elements:
+            head, tail = self._split_element(element_id)
+            if not tail:
+                continue
+            groups.setdefault(tail, []).append((head, element_id))
+
+        patterns = []
+        for tail, entries in groups.items():
+            heads = [head for head, _ in entries]
+            if len(set(heads)) != 2:
+                continue
+            pattern = CognitivePattern(
+                pattern_type=PatternType.TRANSFORMATION,
+                elements=[element_id for _, element_id in entries],
+                layers=[],
+                description=f"Transformation from '{heads[0]}' to '{heads[1]}' on tail '{tail}'",
+                confidence=0.8
+            )
+            pattern.add_metadata('mapping', {heads[0]: heads[1]})
+            pattern.add_metadata('tail', tail)
+            patterns.append(pattern)
+        return patterns
+
     def _detect_recursion(self, elements: List[str]) -> List[CognitivePattern]:
-        """Detect recursion patterns."""
-        # In a real implementation, this would analyze elements for recursive structures
-        # This is a placeholder that returns an empty list
-        return []
+        """Detect IDs whose token sequence repeats itself."""
+        recursive_ids = []
+        for element_id in elements:
+            tokens = self._tokens(element_id)
+            if len(tokens) < 2:
+                continue
+            for period in range(1, len(tokens) // 2 + 1):
+                if len(tokens) % period:
+                    continue
+                block = tokens[:period]
+                if block * (len(tokens) // period) == tokens:
+                    recursive_ids.append(element_id)
+                    break
+
+        if not recursive_ids:
+            return []
+
+        pattern = CognitivePattern(
+            pattern_type=PatternType.RECURSION,
+            elements=recursive_ids,
+            layers=[],
+            description=f"Recursive token structure in {', '.join(recursive_ids)}",
+            confidence=1.0
+        )
+        return [pattern]
     
     def _detect_hierarchy_across_layers(self, layer_elements: Dict[int, List[str]]) -> List[CognitivePattern]:
         """Detect hierarchical patterns across layers."""
@@ -538,10 +668,33 @@ class MagicalMathModel:
         return patterns
     
     def _detect_analogies_across_layers(self, layer_elements: Dict[int, List[str]]) -> List[CognitivePattern]:
-        """Detect analogical patterns across layers."""
-        # In a real implementation, this would analyze analogical relationships across layers
-        # This is a placeholder that returns an empty list
-        return []
+        """Detect analogies across layers using shared element tokens."""
+        token_index: Dict[str, Dict[int, List[str]]] = {}
+        for layer, elements in layer_elements.items():
+            for element_id in elements:
+                for token in set(self._tokens(element_id)):
+                    token_index.setdefault(token, {}).setdefault(layer, []).append(element_id)
+
+        patterns = []
+        for token, layers in token_index.items():
+            involved_layers = sorted(layers)
+            if len(involved_layers) < 2:
+                continue
+            elements = [
+                element_id
+                for layer in involved_layers
+                for element_id in layers[layer]
+            ]
+            pattern = CognitivePattern(
+                pattern_type=PatternType.ANALOGY,
+                elements=elements,
+                layers=involved_layers,
+                description=f"Cross-layer analogy sharing token '{token}' across layers {involved_layers}",
+                confidence=0.7
+            )
+            pattern.add_metadata('shared_token', token)
+            patterns.append(pattern)
+        return patterns
     
     def _analyze_pattern_relationships(self, pattern: CognitivePattern) -> None:
         """Analyze relationships between a new pattern and existing patterns."""

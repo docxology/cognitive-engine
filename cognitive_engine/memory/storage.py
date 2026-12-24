@@ -7,6 +7,7 @@ import uuid
 import time
 import json
 import os
+import tempfile
 
 
 class MemoryNode:
@@ -83,7 +84,9 @@ class MemoryStorage:
         Initialize the memory storage system.
         
         Args:
-            persistence_path: Path to persist memories to disk
+            persistence_path: Path to a JSON file used to persist memories to disk.
+                The path is a file, not a directory; bare filenames such as
+                ``"memories.json"`` are written in the current working directory.
             max_memories: Maximum number of memories to store
         """
         self.memories = {}
@@ -221,18 +224,32 @@ class MemoryStorage:
         if not self.persistence_path:
             return
         
-        # Create directory if it doesn't exist
-        os.makedirs(os.path.dirname(self.persistence_path), exist_ok=True)
-        
         # Convert memories to serializable format
         data = {
             'memories': {mid: node.to_dict() for mid, node in self.memories.items()},
             'index_by_key': self.index_by_key
         }
         
-        # Write to file
-        with open(self.persistence_path, 'w') as f:
-            json.dump(data, f, indent=2)
+        # A bare filename has no directory component; write it in the cwd.
+        directory = os.path.dirname(self.persistence_path)
+        if directory:
+            os.makedirs(directory, exist_ok=True)
+        
+        # Write via a temporary file in the same directory, then replace
+        # atomically so an interrupted write cannot truncate the store.
+        fd, temp_path = tempfile.mkstemp(
+            dir=directory or '.',
+            prefix='.memory_store_',
+            suffix='.tmp'
+        )
+        try:
+            with os.fdopen(fd, 'w') as f:
+                json.dump(data, f, indent=2)
+            os.replace(temp_path, self.persistence_path)
+        except Exception:
+            if os.path.exists(temp_path):
+                os.remove(temp_path)
+            raise
     
     def load(self) -> None:
         """

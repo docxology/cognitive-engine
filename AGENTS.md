@@ -15,8 +15,10 @@ mining, code execution, and PEFF ethics/security. `cognitive_engine/engine.py`
 is the composition point.
 
 It is published as the Python package `cognitive_engine` (version 0.1.0 via
-`setup.py` + `requirements.txt`) **and** carries a TypeScript/Jest test layer
-declared in `package.json`. Both exist; neither is optional.
+`setup.py` + `requirements.txt`) **and** carries a TypeScript/Jest fixture
+harness declared in `package.json`. Both exist; neither is optional. The mock
+fixtures validate their own local data, not the Python modules; only
+`tests/python-bridge.test.ts` spawns Python to check production contracts.
 
 ## Layout
 
@@ -31,7 +33,7 @@ declared in `package.json`. Both exist; neither is optional.
 | `cognitive_engine/mmm/` | Cross-layer pattern mining |
 | `cognitive_engine/code_execution/` | Sandboxed code execution |
 | `cognitive_engine/peff/` | Ethics and security checks |
-| `tests/` | Jest suites (`*.test.ts`) plus `runner.ts`, `run_neural_tests.*` |
+| `tests/` | Jest fixtures (`*.test.ts`), `python-bridge.test.ts`, `runner.ts`, `run_neural_tests.*` |
 | `run_tests.py`, `run_tests.sh`, `run_neural_tests.py` | Python test entry points |
 | `models/` | Model artefacts |
 | `docs/` | Documentation hub |
