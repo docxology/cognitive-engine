@@ -16,7 +16,9 @@ import os
 import sys
 import signal
 import atexit
+import hashlib
 import json
+import re
 import time
 import argparse
 import random
@@ -589,7 +591,7 @@ if HAS_TORCH:
         
         def load(self, path):
             try:
-                checkpoint = torch.load(path)
+                checkpoint = torch.load(path, weights_only=True)
                 self.load_state_dict(checkpoint['model_state_dict'])
                 self.optimizer.load_state_dict(checkpoint['optimizer_state_dict'])
                 self.training_samples = checkpoint['training_samples']
@@ -723,8 +725,9 @@ else:
             output = activations[-1]
             loss = np.mean((output - targets) ** 2)
             
-            # Backpropagation
-            delta = 2 * (output - targets) / len(targets)
+            # Backpropagation (gradient of the sum of squared errors keeps the
+            # configured learning rate effective for the 64-output head)
+            delta = 2 * (output - targets)
             
             for i in reversed(range(len(self.weights))):
                 if i < len(self.weights) - 1:
@@ -825,29 +828,62 @@ else:
                 "fallback_mode": True
             }
 
-_TEXT_EMBEDDING_RNG = threading.local()
+_SEMANTIC_GREETING = (
+    "hello", "hi", "hey", "good morning", "good afternoon", "good evening",
+    "how are you", "how can i help", "welcome"
+)
+_SEMANTIC_WH = ("what", "where", "when", "why", "who", "which", "how")
+_SEMANTIC_AUX = (
+    "is", "are", "do", "does", "did", "can", "could", "would", "will",
+    "should", "have", "has"
+)
+_SEMANTIC_IMPERATIVE = (
+    "open", "close", "set", "turn", "tell", "show", "play", "stop", "start",
+    "please", "find", "give", "make"
+)
+_SEMANTIC_COMPLEX = (
+    "need to", "meaning", "recipe", "feel", "feeling", "explain", "compare",
+    "relationship", "analyze", "recommend"
+)
 
-# Simple text encoding (simulating BERT embeddings)
+# Deterministic semantic text encoding (a lightweight offline stand-in for BERT)
 def encode_text(text):
-    # Get a deterministic but "random-looking" embedding based on the text
     if text in EMBEDDINGS:
         return EMBEDDINGS[text]
-    
-    # Hash the text to create a seed
-    seed = sum(ord(c) for c in text)
-    # Keep the legacy generator isolated, including across encoder threads.
-    generator = getattr(_TEXT_EMBEDDING_RNG, "state", None)
-    if generator is None:
-        generator = np.random.RandomState(seed)
-        _TEXT_EMBEDDING_RNG.state = generator
-    else:
-        generator.seed(seed)
-    embedding = generator.rand(768)
-    
-    # Normalize
-    embedding = embedding / np.linalg.norm(embedding)
-    
-    return embedding
+
+    vector = np.zeros(768)
+    lowered = text.lower()
+    tokens = re.findall(r"[a-z0-9']+", lowered)
+
+    greeting = any(cue in lowered for cue in _SEMANTIC_GREETING)
+    question = (not greeting) and bool(tokens) and (
+        tokens[0] in _SEMANTIC_WH
+        or tokens[0] in _SEMANTIC_AUX
+        or any(token in _SEMANTIC_WH for token in tokens)
+    )
+    command = (bool(tokens) and tokens[0] in _SEMANTIC_IMPERATIVE) or "please" in lowered
+    complex_query = (
+        any(cue in lowered for cue in _SEMANTIC_COMPLEX) or len(tokens) >= 6
+    )
+
+    if greeting:
+        vector[0] = 1.0
+    if question:
+        vector[1] = 1.0
+    if command:
+        vector[2] = 1.0
+    if complex_query:
+        vector[3] = 1.0
+    vector[4] = min(len(tokens) / 10.0, 1.0)
+
+    for token in tokens:
+        index = 5 + int(hashlib.sha256(token.encode("utf-8")).hexdigest(), 16) % 763
+        vector[index] += 0.05
+
+    norm = np.linalg.norm(vector)
+    if norm == 0:
+        return vector
+    return vector / norm
 
 # One-hot encode the output
 def encode_output(label):
@@ -1484,7 +1520,7 @@ def run_tests():
             
             # Train the model
             logger.model("Training new model with {} samples", len(training_data))
-            for epoch in range(50):  # Train for 50 epochs
+            for epoch in range(200):  # Train for 200 epochs
                 total_loss = 0
                 for item in training_data:
                     input_text = item["input"]

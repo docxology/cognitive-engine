@@ -1,5 +1,10 @@
 # Magical Math Model (MMM)
 
+> **Status: design / roadmap material (non-runnable).** Several class names
+> and workflows below describe a planned design and are not exported by the
+> package. The runnable surface is `MagicalMathModel`, `CognitivePattern`,
+> `PatternType`, and `LayerFunction` from `cognitive_engine.mmm`.
+
 The Magical Math Model (MMM) is a specialized module within the Cognitive Engine that enables pattern recognition within and across the seven layers of the system, providing mechanisms for identifying complex relationships and emerging structures.
 
 ## Overview

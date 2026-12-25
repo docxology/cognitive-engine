@@ -29,70 +29,56 @@ class ParadiseEnergyFractalForce:
     def evaluate_ethics(self, action, context=None):
         """
         Evaluate the ethical considerations of an action.
-        
+
         Args:
             action (dict): Action to evaluate.
             context (dict, optional): Additional context for evaluation.
-            
-        Returns:
-            dict: Ethical evaluation containing score, concerns, and recommendations.
+
+        Raises:
+            NotImplementedError: Ethical reasoning is not implemented yet.
         """
-        # Implementation will involve ethical reasoning based on principles
-        return {
-            "score": 0.0,  # 0.0 to 1.0 scale
-            "concerns": [],
-            "recommendations": [],
-            "metadata": {
-                "context": context
-            }
-        }
+        raise NotImplementedError(
+            "Ethical evaluation is not implemented; do not treat this "
+            "method as a completed assessment."
+        )
     
     def optimize_harmony(self, system_state):
         """
         Optimize the harmony of a system state.
-        
+
         Args:
             system_state (dict): Current state of the system.
-            
-        Returns:
-            dict: Optimization result with recommendations and predicted impact.
+
+        Raises:
+            NotImplementedError: Harmony optimization is not implemented yet.
         """
-        return {
-            "status": "not_implemented",
-            "recommendations": [],
-            "predicted_impact": None
-        }
+        raise NotImplementedError("Harmony optimization is not implemented.")
     
     def assess_security(self, operation, resources):
         """
         Assess the security implications of an operation.
-        
+
         Args:
             operation (dict): Operation to assess.
             resources (list): Resources involved in the operation.
-            
-        Returns:
-            dict: Security assessment with risk level and mitigations.
+
+        Raises:
+            NotImplementedError: Security assessment is not implemented yet.
         """
-        return {
-            "risk_level": "unknown",
-            "vulnerabilities": [],
-            "mitigations": []
-        }
+        raise NotImplementedError(
+            "Security assessment is not implemented; do not treat this "
+            "method as a completed assessment."
+        )
     
     def process_emotion(self, stimulus, current_state):
         """
         Process emotional response to a stimulus.
-        
+
         Args:
             stimulus (dict): The stimulus to process.
             current_state (dict): Current emotional state.
-            
-        Returns:
-            dict: Emotional response and updated state.
+
+        Raises:
+            NotImplementedError: Emotional processing is not implemented yet.
         """
-        return {
-            "response": None,
-            "updated_state": current_state,
-            "reasoning": None
-        } 
+        raise NotImplementedError("Emotional processing is not implemented.")

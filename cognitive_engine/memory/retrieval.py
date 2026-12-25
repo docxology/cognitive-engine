@@ -263,12 +263,18 @@ class MemoryRetrieval:
         """
         # Preprocess the query
         processed_query = self.query_engine.preprocess_query(query_str)
-        
+
+        # Include the storage identity and revision so mutations invalidate
+        # cached results. Storage implementations without a revision counter
+        # fall back to revision 0.
+        revision = getattr(storage, 'revision', 0)
+        cache_key = (id(storage), revision, k, processed_query)
+
         # Check if we have cached results
-        if processed_query in self.cache:
+        if cache_key in self.cache:
             # Update cache LRU
-            self._update_cache_lru(processed_query)
-            return self.cache[processed_query]
+            self._update_cache_lru(cache_key)
+            return self.cache[cache_key]
         
         # Extract keywords for broader search
         keywords = processed_query.split()
@@ -305,11 +311,11 @@ class MemoryRetrieval:
         results = self.query_engine.search(processed_query, unique_candidates, k)
         
         # Cache results
-        self._cache_results(processed_query, results)
+        self._cache_results(cache_key, results)
         
         return results
     
-    def _cache_results(self, query: str, results: List[Dict[str, Any]]) -> None:
+    def _cache_results(self, query, results: List[Dict[str, Any]]) -> None:
         """
         Cache query results.
         
@@ -326,7 +332,7 @@ class MemoryRetrieval:
         self.cache[query] = results
         self._update_cache_lru(query)
     
-    def _update_cache_lru(self, query: str) -> None:
+    def _update_cache_lru(self, query) -> None:
         """
         Update the cache LRU queue.
         

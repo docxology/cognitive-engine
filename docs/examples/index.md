@@ -247,7 +247,7 @@ To create your own examples:
 1. Import the necessary modules:
    ```python
    from cognitive_engine import HybridCognitiveEngine
-   from cognitive_engine.fractal import Symbol, SymbolRelation
+   from cognitive_engine.fractal import FractalSystem, FractalNode
    from cognitive_engine.memory import PervasiveMemory
    # Import other needed modules
    ```

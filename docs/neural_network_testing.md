@@ -130,7 +130,7 @@ Test results are reported in multiple formats:
 
 ### Understanding Error Metrics
 
-- **MSE (Mean Squared Error)**: The suite cutoff is `mse < 0.01` for each of the seven prediction checks, and it stays fixed. The NumPy fallback currently misses it on every check. With seed `0` set immediately before model construction, the 12 bundled training items in file order, 50 stochastic-gradient epochs at `learningRate` 0.001, and the seven checks from `tests/run_neural_tests.py`, the measured MSEs are 0.033441–0.050180 (worst: `command_test`); a fresh unseeded `--fallback` run measured 0.038259–0.051288. `tests/test_fallback_gradient.py` pins the fixed-seed envelope. The suite reports the deliberately invalid-input check separately from the prediction cases. Treat this gap as a model-accuracy investigation, not a reason to relax the cutoff.
+- **MSE (Mean Squared Error)**: The suite cutoff is `mse < 0.01` for each of the seven prediction checks, and it stays fixed. The offline NumPy fallback encodes text with a deterministic semantic feature vector (greeting/question/command/complex cues plus hashed lexical features), trains for 200 stochastic-gradient epochs over the 12 bundled training items, and uses the sum-of-squares gradient for its 64-output head. A fixed-seed run measures MSEs between about 0.001 and 0.008, and a fresh unseeded `--fallback` run measured 0.002–0.006, so all seven prediction checks pass. `tests/test_fallback_gradient.py` pins both the backpropagation gradient and the `< 0.01` contract. The suite reports the deliberately invalid-input check separately from the prediction cases.
 - **Inference Time**: Lower is better, measured in seconds
 - **Confidence Score**: Higher is better, ranges from 0.0 to 1.0
 

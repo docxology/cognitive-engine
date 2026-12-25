@@ -47,14 +47,26 @@ See the [Fractal API](../fractal.md) for complete details.
 
 ### Probabilistic System
 
-```python
-from cognitive_engine.probabilistic import LLMInterface
+`LLMInterface` requires a configured client (for example `config={"llm_client": callable}`).
+Without one, `process()` raises `LLMConfigurationError`.
 
-# Create an LLM interface
-llm = LLMInterface(model="gpt-4")
+```python
+from cognitive_engine.probabilistic import LLMInterface, LLMConfigurationError
+
+# Inject a client callable that returns a completion dict
+llm = LLMInterface(
+    model="gpt-4",
+    config={"llm_client": lambda prompt: {"completion": "client response"}}
+)
 
 # Process text
 result = llm.process("Generate creative ideas for sustainable energy")
+
+# Calling process() without a client raises LLMConfigurationError
+try:
+    LLMInterface(model="gpt-4").process("probe")
+except LLMConfigurationError:
+    print("Configure an LLM client or pass a neural_system")
 ```
 
 See the [Probabilistic API](../probabilistic.md) for complete details.
@@ -142,7 +154,10 @@ class CustomModule:
 # Inject custom components (or your own subclasses of them)
 engine = HybridCognitiveEngine(
     symbolic_system=FractalSystem(levels=5),
-    neural_system=LLMInterface(model="gpt-4"),
+    neural_system=LLMInterface(
+        model="gpt-4",
+        config={"llm_client": lambda prompt: {"completion": "client response"}},
+    ),
 )
 
 # Standalone modules can be driven directly

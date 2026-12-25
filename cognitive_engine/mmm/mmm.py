@@ -9,6 +9,7 @@ from enum import Enum
 import time
 import json
 import re
+import uuid
 
 
 class PatternType(Enum):
@@ -62,7 +63,7 @@ class CognitivePattern:
             description: Text description of the pattern
             confidence: Confidence score for the pattern (0-1)
         """
-        self.id = f"pattern_{int(time.time())}_{hash(''.join(elements)) % 10000}"
+        self.id = f"pattern_{uuid.uuid4().hex}"
         self.pattern_type = pattern_type
         self.elements = elements
         self.layers = layers

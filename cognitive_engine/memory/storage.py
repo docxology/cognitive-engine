@@ -93,6 +93,7 @@ class MemoryStorage:
         self.index_by_key = {}
         self.persistence_path = persistence_path
         self.max_memories = max_memories
+        self.revision = 0
         
         # Load persisted memories if path provided
         if persistence_path and os.path.exists(persistence_path):
@@ -120,7 +121,8 @@ class MemoryStorage:
         
         # Store the memory
         self.memories[node.id] = node
-        
+        self.revision += 1
+
         # Update index
         if key in self.index_by_key:
             self.index_by_key[key].append(node.id)
@@ -191,6 +193,8 @@ class MemoryStorage:
         if not node:
             return False
         
+        self.revision += 1
+
         # Update index
         key = node.key
         if key in self.index_by_key:
@@ -210,6 +214,7 @@ class MemoryStorage:
         """
         self.memories = {}
         self.index_by_key = {}
+        self.revision += 1
         
         # Persist empty state if path provided
         if self.persistence_path:
@@ -280,6 +285,7 @@ class MemoryStorage:
             
             # Reconstruct index
             self.index_by_key = data.get('index_by_key', {})
+            self.revision += 1
         except Exception as e:
             print(f"Error loading memories: {e}")
     

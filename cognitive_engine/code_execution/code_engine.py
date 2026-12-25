@@ -27,42 +27,31 @@ class CodeExecutor:
     def execute(self, code, environment=None, context=None):
         """
         Execute code in the specified environment.
-        
+
         Args:
             code (str): Code to execute.
             environment (str, optional): Environment to execute the code in.
             context (dict, optional): Additional context for execution.
-            
-        Returns:
-            dict: Execution result containing output, errors, and metadata.
+
+        Raises:
+            NotImplementedError: Sandboxed execution is not implemented yet.
         """
-        # Implementation will involve safely executing code in isolated environments
-        return {
-            "status": "not_implemented",
-            "output": "Code execution not yet implemented",
-            "errors": None,
-            "metadata": {
-                "environment": environment,
-                "context": context
-            }
-        }
+        raise NotImplementedError(
+            "Sandboxed code execution is not implemented; do not treat this "
+            "method as a completed execution."
+        )
     
     def analyze(self, code):
         """
         Analyze code to understand its structure, dependencies, and potential issues.
-        
+
         Args:
             code (str): Code to analyze.
-            
-        Returns:
-            dict: Analysis result containing structure, dependencies, and issues.
+
+        Raises:
+            NotImplementedError: Static code analysis is not implemented yet.
         """
-        return {
-            "status": "not_implemented",
-            "structure": None,
-            "dependencies": None,
-            "issues": None
-        }
+        raise NotImplementedError("Code analysis is not implemented.")
     
     def register_environment(self, environment):
         """
