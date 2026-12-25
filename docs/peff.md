@@ -1,5 +1,18 @@
 # Paradise Energy Fractal Force (PEFF)
 
+> **Status: design / roadmap material (non-runnable).** The class names and
+> workflows below describe a planned design and are not all exported by the
+> package. For the current runnable surface see
+> [Current implementation](#current-implementation).
+
+## Current implementation
+
+The package currently exports `ParadiseEnergyFractalForce` from
+`cognitive_engine.peff`. Its methods `evaluate_ethics`, `optimize_harmony`,
+`assess_security`, and `process_emotion` raise `NotImplementedError`; they do
+not return placeholder assessments. Callers must not treat a call as a
+completed safety or ethics decision until these methods are implemented.
+
 The Paradise Energy Fractal Force (PEFF) is a specialized module within the Cognitive Engine that manages harmony, optimization, security, ethics, and emotional intelligence. It serves as the system's ethical framework and ensures balanced, secure, and emotionally-aware operation.
 
 ## Overview

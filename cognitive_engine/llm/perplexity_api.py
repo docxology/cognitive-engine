@@ -6,6 +6,7 @@ for the Cognitive Engine context, providing search capabilities.
 """
 
 from typing import Dict, List, Any, Optional, Union
+import hashlib
 import requests
 import json
 import time
@@ -103,7 +104,9 @@ class PerplexityAPI:
         self,
         api_key: Optional[str] = None,
         cache_dir: Optional[str] = None,
-        cache_expiry: int = 86400  # 24 hours
+        cache_expiry: int = 86400,  # 24 hours
+        timeout: float = 30.0,
+        max_retries: int = 2
     ):
         """
         Initialize the Perplexity API client.
@@ -112,7 +115,14 @@ class PerplexityAPI:
             api_key: Perplexity API key, taken from environment if not provided
             cache_dir: Directory for caching search results
             cache_expiry: Time in seconds to consider cached results valid
+            timeout: Finite HTTP request timeout in seconds
+            max_retries: Number of retries after a failed network request
         """
+        if timeout is None or timeout <= 0:
+            raise ValueError("timeout must be a positive, finite number of seconds")
+        if max_retries < 0:
+            raise ValueError("max_retries cannot be negative")
+
         self.api_key = api_key or os.environ.get('PERPLEXITY_API_KEY')
         if not self.api_key:
             logger.warning("No Perplexity API key provided. API requests will fail.")
@@ -120,6 +130,8 @@ class PerplexityAPI:
         self.base_url = "https://api.perplexity.ai"
         self.cache_dir = cache_dir
         self.cache_expiry = cache_expiry
+        self.timeout = timeout
+        self.max_retries = max_retries
         self.session = requests.Session()
         self.session.headers.update({
             "Authorization": f"Bearer {self.api_key}",
@@ -185,11 +197,20 @@ class PerplexityAPI:
         }
         
         try:
-            # Make the API request
-            response = self.session.post(
-                f"{self.base_url}/chat/completions",
-                json=payload
-            )
+            # Make the API request with a bounded retry policy and timeout
+            response = None
+            for attempt in range(self.max_retries + 1):
+                try:
+                    response = self.session.post(
+                        f"{self.base_url}/chat/completions",
+                        json=payload,
+                        timeout=self.timeout
+                    )
+                    break
+                except requests.RequestException:
+                    if attempt >= self.max_retries:
+                        raise
+                    time.sleep(min(0.5 * (2 ** attempt), 2.0))
             response.raise_for_status()
             data = response.json()
             
@@ -342,11 +363,10 @@ class PerplexityAPI:
         if not self.cache_dir:
             return ""
             
-        # Create a safe filename from the query
-        safe_query = "".join(c if c.isalnum() else "_" for c in query)
-        safe_query = safe_query[:100]  # Limit length
-        
-        return os.path.join(self.cache_dir, f"{safe_query}.json")
+        # Key the cache by a cryptographic hash of the exact query so distinct
+        # queries can never share a cache file.
+        digest = hashlib.sha256(query.encode('utf-8')).hexdigest()
+        return os.path.join(self.cache_dir, f"{digest}.json")
     
     def _get_from_cache(self, query: str) -> Optional[PerplexitySearchResult]:
         """
@@ -373,7 +393,12 @@ class PerplexityAPI:
             timestamp = data.get('timestamp', 0)
             if time.time() - timestamp > self.cache_expiry:
                 return None
-                
+
+            # Reject a cached payload whose stored query does not match.
+            if data.get('query') != query:
+                logger.warning("Ignoring cache entry with mismatched query")
+                return None
+
             return PerplexitySearchResult.from_dict(data)
                 
         except Exception as e:

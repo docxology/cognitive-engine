@@ -148,15 +148,28 @@ See the [Installation Guide](installation.md) for detailed instructions.
 
 ### How do I use the Cognitive Engine for a simple task?
 
+The engine requires an LLM client (or an explicit neural system). Without one,
+`process()` raises `LLMConfigurationError` before writing to memory. Inject a
+client for your provider:
+
 ```python
 from cognitive_engine import HybridCognitiveEngine
+from cognitive_engine.probabilistic import LLMConfigurationError
 
-# Initialize the engine
-engine = HybridCognitiveEngine()
+# Inject a client callable that returns a completion dict
+engine = HybridCognitiveEngine(
+    config={"llm_client": lambda prompt: {"completion": "client response"}}
+)
 
 # Process a query
 result = engine.process("Explain the relationship between climate change and economic policy")
 print(result['neural_outputs'])
+
+# Without a client, process() raises LLMConfigurationError
+try:
+    HybridCognitiveEngine().process("probe")
+except LLMConfigurationError:
+    print("Configure an LLM client or pass a neural_system")
 ```
 
 For more examples, see the [Quick Start Guide](quickstart.md) and the [examples/](../examples/) directory.
@@ -178,7 +191,9 @@ You can customize the engine in several ways:
    engine = HybridCognitiveEngine(
        config={
            "fractal_levels": 5,
-           "use_llm": True,
+           # Supply a client; the default engine raises
+           # LLMConfigurationError without one.
+           "llm_client": lambda prompt: {"completion": "client response"},
            "llm_model": "gpt-4"
        }
    )

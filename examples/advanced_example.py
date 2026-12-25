@@ -26,7 +26,8 @@ def main():
     # In production, you would use environment variables for the API key
     config = {
         'fractal_levels': 7,
-        'use_llm': False,  # Use the probabilistic engine instead of LLM for this example
+        # Provide an offline neural double when no LLM client is configured.
+        'llm_client': lambda prompt: {'completion': 'offline example response'},
         'perplexity_api_key': os.environ.get('PERPLEXITY_API_KEY'),
         'perplexity_cache_dir': './.perplexity_cache'
     }

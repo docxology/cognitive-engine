@@ -12,7 +12,7 @@ including:
 """
 
 from cognitive_engine import HybridCognitiveEngine
-from cognitive_engine.fractal import FractalSystem, Symbol, SymbolRelation
+from cognitive_engine.fractal import FractalSystem
 from cognitive_engine.probabilistic import LLMInterface
 from cognitive_engine.memory import PervasiveMemory
 

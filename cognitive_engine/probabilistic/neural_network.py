@@ -570,7 +570,7 @@ class ContinuousNeuralNetwork(nn.Module):
     def load_model(self, path: str) -> None:
         """Load model state and metrics"""
         try:
-            state = torch.load(path, map_location=self.device)
+            state = torch.load(path, map_location=self.device, weights_only=True)
             self.load_state_dict(state['model_state'])
             self.config = state['config']
             self.metrics = state['metrics']
@@ -586,7 +586,7 @@ class ContinuousNeuralNetwork(nn.Module):
                 try:
                     latest_recovery = str(recovery_files[0])
                     logging.info(f"Attempting to load recovery file: {latest_recovery}")
-                    state = torch.load(latest_recovery, map_location=self.device)
+                    state = torch.load(latest_recovery, map_location=self.device, weights_only=True)
                     self.load_state_dict(state['model_state'])
                     self.config = state['config']
                     self.metrics = state['metrics']

@@ -1,5 +1,19 @@
 # Code Execution
 
+> **Status: design / roadmap material (non-runnable).** The class names and
+> workflows below describe a planned design and are not all exported by the
+> package. For the current runnable surface see
+> [Current implementation](#current-implementation).
+
+## Current implementation
+
+The package currently exports `CodeExecutor` from
+`cognitive_engine.code_execution`. Its `execute` and `analyze` methods raise
+`NotImplementedError`; no sandboxed execution is provided yet. The
+`register_environment` and `register_repository` helpers only record
+configuration. Treat any call to `execute` or `analyze` as unsupported until a
+sandboxed implementation lands.
+
 The Code Execution module is a specialized component of the Cognitive Engine that enables the system to execute, manage, and operate code, providing self-modification capabilities and integration with external code repositories.
 
 ## Overview

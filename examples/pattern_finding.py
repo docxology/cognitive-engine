@@ -10,7 +10,7 @@ across different layers and domains.
 import time
 from pprint import pprint
 from cognitive_engine import HybridCognitiveEngine
-from cognitive_engine.fractal import FractalSystem, Symbol, SymbolRelation
+from cognitive_engine.fractal import FractalSystem, FractalNode
 from cognitive_engine.unipixel import UnipixelRegistry
 
 

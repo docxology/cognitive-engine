@@ -25,9 +25,9 @@ import logging
 from typing import Dict, List, Tuple, Any
 
 from cognitive_engine import HybridCognitiveEngine
-from cognitive_engine.fractal import Symbol, SymbolRelation
+from cognitive_engine.fractal import FractalSystem, FractalNode
 from cognitive_engine.memory import PervasiveMemory
-from cognitive_engine.peff import EthicalFramework
+from cognitive_engine.peff import ParadiseEnergyFractalForce
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')

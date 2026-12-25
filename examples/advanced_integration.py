@@ -32,13 +32,13 @@ from typing import Dict, List, Any, Tuple, Optional
 
 # Import core Cognitive Engine components
 from cognitive_engine import HybridCognitiveEngine
-from cognitive_engine.fractal import FractalSystem, Symbol, Relation, Template, Binding
-from cognitive_engine.probabilistic import LLMInterface, NeuralNetwork, ProbabilisticModel
-from cognitive_engine.memory import PervasiveMemory, MemoryQuery, MemoryStorage
+from cognitive_engine.fractal import FractalSystem, FractalNode, TemplateLibrary, SymbolBinding
+from cognitive_engine.probabilistic import LLMInterface
+from cognitive_engine.memory import PervasiveMemory, MemoryStorage, MemoryRetrieval
 from cognitive_engine.unipixel import Unipixel, UnipixelRegistry
-from cognitive_engine.mmm import MagicalMathModel, PatternRecognition, MathematicalModeling
-from cognitive_engine.code_execution import CodeGenerator, ExecutionEngine, CodeAnalyzer
-from cognitive_engine.peff import EthicalFramework, OptimizationSystem, HarmonyManager
+from cognitive_engine.mmm import MagicalMathModel, PatternType
+from cognitive_engine.code_execution import CodeExecutor
+from cognitive_engine.peff import ParadiseEnergyFractalForce
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')

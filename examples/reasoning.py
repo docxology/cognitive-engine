@@ -7,7 +7,7 @@ showing how it combines symbolic and neural approaches to solve complex reasonin
 """
 
 from cognitive_engine import HybridCognitiveEngine
-from cognitive_engine.fractal import Symbol, SymbolRelation
+from cognitive_engine.fractal import FractalSystem, FractalNode
 
 
 def setup_knowledge_base(engine):

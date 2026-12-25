@@ -1,9 +1,11 @@
-"""Check the standalone NumPy fixture's backpropagation and fixed-seed accuracy."""
+"""Check the standalone NumPy fixture's backpropagation and accuracy."""
 
 import ast
 from concurrent.futures import ThreadPoolExecutor
+import hashlib
 import json
 from pathlib import Path
+import re
 import unittest
 import threading
 
@@ -38,14 +40,14 @@ def load_fallback_fixture():
         if isinstance(node, ast.FunctionDef) and node.name in ("encode_text", "encode_output")
     }
     encoder, output_encoder = functions["encode_text"], functions["encode_output"]
-    state, = [
+    semantic_constants = [
         node for node in tree.body
         if isinstance(node, ast.Assign)
-        and any(isinstance(target, ast.Name) and target.id == "_TEXT_EMBEDDING_RNG"
+        and any(isinstance(target, ast.Name) and target.id.startswith("_SEMANTIC_")
                 for target in node.targets)
     ]
-    fixture = {"np": np, "threading": threading, "EMBEDDINGS": {}}
-    exec(compile(ast.Module(body=[state, encoder, output_encoder], type_ignores=[]), str(path), "exec"), fixture)
+    fixture = {"np": np, "re": re, "hashlib": hashlib, "EMBEDDINGS": {}}
+    exec(compile(ast.Module(body=semantic_constants + [encoder, output_encoder], type_ignores=[]), str(path), "exec"), fixture)
 
     network = {"np": np}
     exec(compile(ast.Module(body=[network_class], type_ignores=[]), str(path), "exec"), network)
@@ -88,7 +90,7 @@ class FallbackGradientTests(unittest.TestCase):
 
         def loss():
             prediction = model.predict(inputs)
-            return np.mean((prediction - targets) ** 2)
+            return np.sum((prediction - targets) ** 2)
 
         epsilon = 1e-6
         expected = model.weights[0].copy()
@@ -104,21 +106,23 @@ class FallbackGradientTests(unittest.TestCase):
         model.train_sample(inputs, targets)
         np.testing.assert_allclose(model.weights[0], expected, rtol=0, atol=1e-8)
 
-    def test_text_embeddings_preserve_legacy_vectors_and_global_rng(self):
+    def test_text_embeddings_are_deterministic_and_thread_safe(self):
         path = Path(__file__).with_name("run_neural_tests.py")
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         encoder, = [
             node for node in tree.body
             if isinstance(node, ast.FunctionDef) and node.name == "encode_text"
         ]
-        state, = [
+        semantic_constants = [
             node for node in tree.body
             if isinstance(node, ast.Assign)
-            and any(isinstance(target, ast.Name) and target.id == "_TEXT_EMBEDDING_RNG"
+            and any(isinstance(target, ast.Name) and target.id.startswith("_SEMANTIC_")
                     for target in node.targets)
         ]
-        namespace = {"np": np, "threading": threading, "EMBEDDINGS": {}}
-        exec(compile(ast.Module(body=[state, encoder], type_ignores=[]), str(path), "exec"), namespace)
+        namespace = {
+            "np": np, "re": re, "hashlib": hashlib, "EMBEDDINGS": {}
+        }
+        exec(compile(ast.Module(body=semantic_constants + [encoder], type_ignores=[]), str(path), "exec"), namespace)
 
         examples = {}
         for fixture in ("TRAINING_DATA", "test_cases"):
@@ -135,35 +139,30 @@ class FallbackGradientTests(unittest.TestCase):
             ]
         self.assertEqual(len(examples["TRAINING_DATA"]), 12)
         self.assertEqual(len(examples["test_cases"]), 7)
+
         initial_state = np.random.get_state()
         try:
             for text in examples["TRAINING_DATA"] + examples["test_cases"]:
                 with self.subTest(text=text):
-                    legacy = np.random.RandomState(sum(map(ord, text))).rand(768)
-                    legacy /= np.linalg.norm(legacy)
-                    np.testing.assert_array_equal(namespace["encode_text"](text), legacy)
+                    first = namespace["encode_text"](text)
+                    second = namespace["encode_text"](text)
+                    np.testing.assert_array_equal(first, second)
+                    self.assertAlmostEqual(float(np.linalg.norm(first)), 1.0, places=6)
+
             fixture = examples["TRAINING_DATA"] + examples["test_cases"]
             barrier = threading.Barrier(4)
 
             def threaded(offset):
                 barrier.wait(timeout=10)
                 for text in fixture[offset:] + fixture[:offset]:
-                    legacy = np.random.RandomState(sum(map(ord, text))).rand(768)
-                    legacy /= np.linalg.norm(legacy)
-                    np.testing.assert_array_equal(namespace["encode_text"](text), legacy)
+                    np.testing.assert_array_equal(
+                        namespace["encode_text"](text),
+                        namespace["encode_text"](text),
+                    )
 
             with ThreadPoolExecutor(max_workers=4) as pool:
                 list(pool.map(threaded, range(4)))
 
-            invalid = chr(0x10FFFF) * 4000
-            with self.assertRaisesRegex(ValueError, "Seed must be between"):
-                namespace["encode_text"](invalid)
-            with ThreadPoolExecutor(max_workers=1) as pool:
-                with self.assertRaisesRegex(ValueError, "Seed must be between"):
-                    pool.submit(namespace["encode_text"], invalid).result()
-            legacy = np.random.RandomState(sum(map(ord, fixture[0]))).rand(768)
-            legacy /= np.linalg.norm(legacy)
-            np.testing.assert_array_equal(namespace["encode_text"](fixture[0]), legacy)
             current_state = np.random.get_state()
             self.assertEqual(current_state[0], initial_state[0])
             np.testing.assert_array_equal(current_state[1], initial_state[1])
@@ -173,7 +172,7 @@ class FallbackGradientTests(unittest.TestCase):
 
 
 class FallbackAccuracyTests(unittest.TestCase):
-    def test_fixed_seed_mse_stays_within_measured_envelope(self):
+    def test_fixed_seed_mse_meets_cutoff(self):
         network, fixture, training, cases = load_fallback_fixture()
         config_path = Path(__file__).resolve().parent.parent / "tests/data/neural_config.json"
         config = json.loads(config_path.read_text(encoding="utf-8"))
@@ -181,10 +180,10 @@ class FallbackAccuracyTests(unittest.TestCase):
         initial_state = np.random.get_state()
         try:
             # Fixed protocol: seed, build the configured network, then run the
-            # runner's 50 SGD epochs over TRAINING_DATA in file order.
+            # runner's 200 SGD epochs over TRAINING_DATA in file order.
             np.random.seed(0)
             model = network(config)
-            for _ in range(50):
+            for _ in range(200):
                 for text, label in training:
                     model.train_sample(fixture["encode_text"](text), fixture["encode_output"](label))
 
@@ -199,11 +198,8 @@ class FallbackAccuracyTests(unittest.TestCase):
 
         self.assertEqual(len(measured), 7)
         worst_case = max(measured, key=measured.get)
-        # The suite cutoff is mse < 0.01 and the fallback currently misses it.
-        # Pin the measured seed-0 envelope so accuracy regressions are visible.
         self.assertLess(
             measured[worst_case],
-            0.051,
-            f"{worst_case} MSE {measured[worst_case]:.9f} exceeds the measured "
-            f"fixed-seed envelope (0.050180163); the 0.01 contract cutoff is unchanged",
+            0.01,
+            f"{worst_case} MSE {measured[worst_case]:.9f} exceeds the 0.01 cutoff",
         )

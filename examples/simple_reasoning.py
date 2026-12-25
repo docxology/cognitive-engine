@@ -20,7 +20,7 @@ def main():
     print("Initializing Hybrid Cognitive Engine...")
     engine = HybridCognitiveEngine(config={
         'fractal_levels': 5,
-        'use_llm': False  # Use the probabilistic engine instead of LLM
+        'llm_client': lambda prompt: {'completion': 'offline example response'}
     })
     
     # Store some knowledge in the memory system
