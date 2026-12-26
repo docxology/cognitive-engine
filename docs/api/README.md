@@ -1,21 +1,12 @@
-# Offline symbolic API
+# API reference — cognitive-engine
 
-Use these Python entry points with the [fixed offline fixture](../../tests/test_symbolic_offline.py).
+This directory documents the public Python API surface of cognitive-engine.
 
-| Interface | Contract checked by the fixture |
-| --- | --- |
-| [`FractalSystem.parse`](../../cognitive_engine/fractal/core.py) | Returns a nested root, sentence, and word representation. The fixture also checks the size of the separate graph index. |
-| [`BindingMechanism.create_binding` and `reason_with_bindings`](../../cognitive_engine/fractal/binding.py) | Bind registered roots and return the endpoint IDs reached by following the supplied relation order. |
-| [`Template.instantiate`](../../cognitive_engine/fractal/templates.py) | Substitutes parameters and returns a map from template node IDs to instantiated node IDs. The fixture reads the resulting root name. |
+- [index.md](index.md) — generated module, class, and function reference with signatures and docstrings.
 
-The [Fractal guide](../fractal.md) explains the tree and graph structures. Use
-the [worked exercises](../examples/README.md) to compare the fixture outputs,
-and the [Fractal entry in the API index](index.md#fractal-system) for the
-package-level example.
+`index.md` is generated from the source by `scripts/build_api_docs.py` (AST-based, no imports or network required). Do not hand-edit it; regenerate after changing public modules or docstrings:
 
-From the repository root, use CPython 3.12 with NetworkX 3.7 installed in the
-active environment, as described in [Installation](../installation.md).
-
-```sh
-python -B -m unittest discover -s tests -p test_symbolic_offline.py -v
+```bash
+python scripts/build_api_docs.py --root . --write
+python scripts/build_api_docs.py --root . --check
 ```

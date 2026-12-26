@@ -9,3 +9,5 @@ authors:
 repository-code: "https://github.com/docxology/cognitive-engine"
 abstract: "Hybrid neurosymbolic AI framework in Python pairing a seven-level fractal symbolic reasoner with a PyTorch/Transformers probabilistic pathway, over persistent long-term memory. Seven modules: Fractal, Probabilistic, Memory, Unipixel, MMM cross-layer pattern mining, Code Execution, and PEFF ethics/security."
 license: MIT
+version: "1.0.0"
+date-released: "2026-12-26"
