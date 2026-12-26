@@ -1,0 +1,6 @@
+[project]
+name = "cognitive-engine"
+version = "1.0.0"
+description = "Cognitive Engine is a Python prototype with symbolic representations, memory components, and a probabilistic pathway. The symbolic modules can be inspected independently of the hybrid engine."
+requires-python = ">=3.11"
+dependencies = []

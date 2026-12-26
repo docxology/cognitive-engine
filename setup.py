@@ -8,7 +8,7 @@ with open("requirements.txt", "r", encoding="utf-8") as fh:
 
 setup(
     name="cognitive_engine",
-    version="0.1.0",
+    version="1.0.0",
     author="",
     author_email="",
     description="A hybrid Neuro-Symbolic AI system",
