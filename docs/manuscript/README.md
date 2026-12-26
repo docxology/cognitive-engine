@@ -28,39 +28,8 @@ printf '\n/output/\n' >> .git/info/exclude
 
 uv run --no-project --python 3.12 --with 'networkx==3.7' \
   python -m unittest discover -s tests -p test_symbolic_offline.py -v
-uv run --no-project --python 3.12 --with 'networkx==3.7' python - <<'PYTHON'
-import json
-import runpy
-import subprocess
-from pathlib import Path
-
-receipt = runpy.run_path("tests/test_symbolic_offline.py")["symbolic_fixture"]()
-data = Path("output/data/symbolic_fixture.json")
-figure = Path("output/figures/symbolic_fixture.png")
-data.parent.mkdir(parents=True, exist_ok=True)
-figure.parent.mkdir(parents=True, exist_ok=True)
-data.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
-
-lines = [
-    "digraph fixture {",
-    'graph [bgcolor="white", fontname="DejaVu Sans", rankdir=TB, dpi=160];',
-    'node [shape=box, style=rounded, fontname="DejaVu Sans"];',
-    'edge [fontname="DejaVu Sans"];',
-    'subgraph cluster_tree { label="Returned parse tree"; color="#557AA1";',
-    f'root [label={json.dumps(receipt["tree_root"])}];',
-]
-for index, sentence in enumerate(receipt["sentence_labels"]):
-    lines.extend([f"s{index} [label={json.dumps(sentence)}];", f"root -> s{index};"])
-    for offset, word in enumerate(receipt["word_labels"][2 * index:2 * index + 2]):
-        lines.extend([f"w{index}_{offset} [label={json.dumps(word)}];",
-                      f"s{index} -> w{index}_{offset};"])
-lines.extend(["}", 'subgraph cluster_bindings { label="Explicit binding graph"; color="#4C856B";'])
-for start, relation, finish in receipt["bindings"]:
-    lines.append(f"{json.dumps(start)} -> {json.dumps(finish)} [label={json.dumps(relation)}];")
-lines.extend(["}", "}"])
-subprocess.run(["dot", "-Tpng", "-o", str(figure)],
-               input="\n".join(lines), text=True, check=True)
-PYTHON
+uv run --no-project --python 3.12 --with 'networkx==3.7' \
+  python scripts/render_symbolic_fixture.py --check
 
 cd "$template_checkout"
 uv sync --locked
@@ -69,7 +38,9 @@ uv run --no-sync python scripts/pipeline/stage_04_validate.py --project working/
 printf '%s\n' "$template_checkout/projects/working/cognitive-engine/output"
 ```
 
-The `output/` tree contains the fixture JSON in `data/`, its PNG in `figures/`,
-the PDF in `pdf/`, HTML in `web/`, and render and validation records in
-`reports/`. PDF and HTML use the same source sections and calculated fixture
-labels.
+The manuscript's canonical symbolic fixture figure is tracked at
+`docs/manuscript/figures/symbolic_fixture.png` and is regenerated deterministically
+by `scripts/render_symbolic_fixture.py` from `tests/test_symbolic_offline.py`
+(use `--check` to detect drift). The template `output/` tree contains the PDF in
+`pdf/`, HTML in `web/`, and render and validation records in `reports/`. PDF and
+HTML use the same source sections, tracked figure, and calculated fixture labels.

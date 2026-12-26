@@ -21,6 +21,7 @@ python -m pytest tests/test_symbolic_offline.py tests/test_fallback_gradient.py 
 | Surface | Command |
 | --- | --- |
 | Symbolic offline fixture (unittest) | `python -B -m unittest discover -s tests -p test_symbolic_offline.py -v` |
+| Manuscript figure freshness | `uv run --no-project --python 3.12 --with 'networkx==3.7' python scripts/render_symbolic_fixture.py --check` |
 | Neural fallback fixture | `python -B -m unittest discover -s tests -p test_fallback_gradient.py -v` |
 | TypeScript/Jest suite (requires npm ci) | `npm ci && npm test` |
 
