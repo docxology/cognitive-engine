@@ -1,9 +1,11 @@
 # Installation
 
-The Python package is defined by [setup.py](../setup.py) and lists its
-dependencies in [requirements.txt](../requirements.txt). Its package
-metadata requires Python 3.11 or newer. The TypeScript fixture scripts are
-declared separately in [package.json](../package.json).
+[pyproject.toml](../pyproject.toml) declares the package metadata and asks
+setuptools to read [requirements.txt](../requirements.txt) for dependencies.
+[setup.py](../setup.py) is a compatibility entry point. Use Python 3.11 or
+newer and run `python -m pip install -e .` from the checkout for an editable
+installation. The TypeScript fixture scripts are declared separately in
+[package.json](../package.json).
 
 To check the source distribution, run `uv build --sdist` from the checkout,
 then run `uv build --wheel dist/*.tar.gz` with one source archive in `dist/`.

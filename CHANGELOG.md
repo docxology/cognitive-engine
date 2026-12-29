@@ -6,6 +6,13 @@ declared in `pyproject.toml`.
 
 ## [Unreleased]
 
+### Fixed
+
+- Source distributions, wheels and editable installs now use one metadata
+  declaration with the README and the dependencies from `requirements.txt`.
+- The reasoning, pattern finding, multi-agent and advanced integration
+  examples now run with local clients and the implemented engine APIs.
+
 ## [1.0.0] - 2026-12-26
 
 ### Added

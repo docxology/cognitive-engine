@@ -1,6 +1,9 @@
 # Example Gallery
 
-This gallery showcases various examples of using the Cognitive Engine, demonstrating different features and capabilities of the system.
+The four [offline examples](#advanced-examples) use the hybrid engine with
+local callbacks. For the fixed parser, binding and template fixtures, see
+the [standalone symbolic exercises](README.md). The other snippets on this
+page are design sketches and may refer to APIs outside the current package.
 
 ## Basic Examples
 
@@ -26,53 +29,37 @@ print(result['response'])
 
 ## Advanced Examples
 
+All four scripts below use in-memory data. Each `main()` prints and returns
+its result. You can pass `main(llm_client=lambda prompt: "Local response")`
+to supply a different local callback. The engine passes a string prompt to
+the callback. The built-in clients use fixed responses or echo their input.
+
 ### [Pattern Finding](../../examples/pattern_finding.py)
 
-This example showcases the pattern recognition capabilities of the Cognitive Engine:
-
-- Creating knowledge domains with symbols and unipixels
-- Finding patterns across different domains
-- Identifying hierarchical structures
-- Discovering cross-layer patterns
-- Analyzing emergent properties
-
-```python
-# Create knowledge domains
-domains = create_knowledge_domains(engine)
-
-# Find patterns across domains
-cross_domain_patterns = find_cross_domain_patterns(engine, domains)
-
-# Find hierarchical structures
-hierarchies = find_hierarchical_structures(engine)
-
-# Find cross-layer patterns
-cross_layer_patterns = find_cross_layer_patterns(engine)
-```
+Three domains each contain a chain of three unipixels. The analogy detector
+compares the supplied role labels `whole`, `group` and `part`. The hierarchy
+detector finds six parents in the registry. The separate cross-layer result
+lists adjacent occupied layers `[0, 1]` and `[1, 2]`.
 
 ### [Reasoning](../../examples/reasoning.py)
 
-This example demonstrates the hybrid reasoning capabilities of the Cognitive Engine:
+Starting at `emissions`, the directed relations `contributes_to` then
+`can_raise` reach `sea level rise` via `warming`. Reversing the order yields
+no endpoint. The graph encodes assumptions for a traversal exercise. The
+script passes the result to the engine's reasoning interface for annotation.
 
-- Setting up a knowledge base with symbolic relationships
-- Performing causal reasoning to trace effects
-- Conducting counterfactual reasoning to explore hypothetical scenarios
-- Using abductive reasoning to infer the best explanation
-- Comparing different reasoning approaches
+### [Multi-agent exchange](../../examples/multi_agent.py)
 
-```python
-# Set up knowledge base
-setup_knowledge_base(engine)
+Four engines retrieve separate planning notes. Each agent sends its proposal
+to the other three. The team reads the four entries from shared memory and
+prints them for review.
 
-# Perform causal reasoning
-causal_result = demonstrate_causal_reasoning(engine)
+### [Advanced integration](../../examples/advanced_integration.py)
 
-# Perform counterfactual reasoning
-counterfactual_result = demonstrate_counterfactual_reasoning(engine)
-
-# Perform abductive reasoning
-abductive_result = demonstrate_abductive_reasoning(engine)
-```
+The sequence detector recovers the sampling years 2020–2022 from labels.
+The script calculates a mean of 0.5 °C from three synthetic observations,
+stores the result and reads the integrated response back from memory.
+The annotation comes from the local callback.
 
 ## Integration Examples
 
@@ -274,14 +261,16 @@ To create your own examples:
 
 ## Running the Examples
 
-To run any example:
+From the repository root, follow the [installation guide](../installation.md).
+Run the four offline examples with the same Python interpreter. They need
+no API key or model download.
 
-```bash
-# Activate your virtual environment
-source venv/bin/activate
-
-# Run the example
-python examples/basic_usage.py
+```sh
+python -m examples.pattern_finding
+python -m examples.reasoning
+python -m examples.multi_agent
+python -m examples.advanced_integration
 ```
 
-You can modify the examples to explore different settings and capabilities of the Cognitive Engine. The examples are designed to be educational and serve as starting points for your own applications. 
+The [smoke tests](../../tests/test_audit_remediation.py) exercise each entry
+point with its default client and a caller-supplied offline client.

@@ -1,29 +1,5 @@
-from setuptools import setup, find_packages
+"""Compatibility entry point. The build metadata lives in pyproject.toml."""
 
-with open("README.md", "r", encoding="utf-8") as fh:
-    long_description = fh.read()
+from setuptools import setup
 
-with open("requirements.txt", "r", encoding="utf-8") as fh:
-    requirements = fh.read().splitlines()
-
-setup(
-    name="cognitive_engine",
-    version="1.0.0",
-    author="",
-    author_email="",
-    description="A hybrid Neuro-Symbolic AI system",
-    long_description=long_description,
-    long_description_content_type="text/markdown",
-    url="https://github.com/docxology/cognitive-engine",
-    packages=find_packages(),
-    classifiers=[
-        "Programming Language :: Python :: 3",
-        "License :: OSI Approved :: MIT License",
-        "Operating System :: OS Independent",
-        "Development Status :: 3 - Alpha",
-        "Intended Audience :: Science/Research",
-        "Topic :: Scientific/Engineering :: Artificial Intelligence",
-    ],
-    python_requires=">=3.11",
-    install_requires=requirements,
-)
+setup()
