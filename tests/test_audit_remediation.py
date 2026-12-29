@@ -1,8 +1,10 @@
 """Regression tests for the standalone Particle 1 audit remediation."""
 
 import ast
+from contextlib import chdir, redirect_stdout
 import importlib
 import importlib.util
+import io
 import json
 import os
 import re
@@ -258,7 +260,6 @@ class TorchLoadSafetyTests(unittest.TestCase):
                 self.assertIs(keywords["weights_only"].value, True)
 
     def test_committed_checkpoint_uses_only_safe_globals(self):
-        import io
         import pickletools
         import zipfile
 
@@ -297,14 +298,75 @@ class TorchLoadSafetyTests(unittest.TestCase):
 
 
 class ExampleSmokeTests(unittest.TestCase):
+    @staticmethod
+    def _load_example(path):
+        spec = importlib.util.spec_from_file_location(f"example_{path.stem}", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
     def test_example_modules_import(self):
         for path in sorted((REPO_ROOT / "examples").glob("*.py")):
             with self.subTest(example=path.name):
-                spec = importlib.util.spec_from_file_location(
-                    f"example_{path.stem}", path
-                )
-                module = importlib.util.module_from_spec(spec)
-                spec.loader.exec_module(module)
+                self._load_example(path)
+
+    def _run_example(self, name, **kwargs):
+        module = self._load_example(REPO_ROOT / "examples" / f"{name}.py")
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            chdir(directory),
+            redirect_stdout(io.StringIO()) as output,
+            mock.patch(
+                "requests.sessions.Session.request",
+                side_effect=AssertionError("Offline example tried to send an HTTP request"),
+            ) as request,
+        ):
+            result = module.main(**kwargs)
+            request.assert_not_called()
+            self.assertEqual(list(Path(directory).iterdir()), [])
+        return result, output.getvalue()
+
+    def test_example_mains_use_injected_client(self):
+        for name in ("reasoning", "pattern_finding", "multi_agent", "advanced_integration"):
+            with self.subTest(example=name):
+                prompts = []
+
+                def client(prompt):
+                    prompts.append(prompt)
+                    return "offline-client-response"
+
+                _, output = self._run_example(name, llm_client=client)
+                self.assertEqual(len(prompts), 4 if name == "multi_agent" else 1)
+                self.assertTrue(all(isinstance(p, str) and p.strip() for p in prompts))
+                self.assertIn("offline-client-response", output)
+
+    def test_reasoning_path_and_reversed_control(self):
+        result, _ = self._run_example("reasoning")
+        self.assertEqual(result["effects"], ["sea level rise"])
+        self.assertEqual(result["reversed_effects"], [])
+        self.assertEqual(result["predecessors"], ["warming", "ice melt"])
+
+    def test_pattern_finding_uses_labeled_roles_and_registry_links(self):
+        result, _ = self._run_example("pattern_finding")
+        self.assertEqual(result["shared_roles"], ["group", "part", "whole"])
+        self.assertEqual(result["parents"], 6)
+        self.assertEqual(result["layer_pairs"], [[0, 1], [1, 2]])
+
+    def test_multi_agent_exchanges_each_proposal_once(self):
+        result, _ = self._run_example("multi_agent")
+        agents = {"ClimateExpert", "AgricultureExpert", "EconomicsExpert", "PolicyExpert"}
+        self.assertEqual(set(result["received"]), agents)
+        for recipient, senders in result["received"].items():
+            self.assertCountEqual(senders, agents - {recipient})
+        self.assertEqual(len(set(result["solution"].splitlines())), 4)
+
+    def test_advanced_integration_retrieves_summary_with_context(self):
+        result, _ = self._run_example("advanced_integration")
+        self.assertEqual(result["years"], [2020, 2021, 2022])
+        self.assertEqual(result["year_step"], 1)
+        self.assertEqual(result["mean_anomaly_c"], 0.5)
+        self.assertEqual(result["context"], ["temperature"])
+        self.assertEqual(result["insights"], ["The sequence describes sampling years."])
 
     def test_offline_example_configs_construct(self):
         for name in ("advanced_example.py", "simple_reasoning.py"):

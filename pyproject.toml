@@ -1,6 +1,28 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "cognitive-engine"
 version = "1.0.0"
 description = "Cognitive Engine is a Python prototype with symbolic representations, memory components, and a probabilistic pathway. The symbolic modules can be inspected independently of the hybrid engine."
 requires-python = ">=3.11"
-dependencies = []
+readme = "README.md"
+dynamic = ["dependencies"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.urls]
+Homepage = "https://github.com/docxology/cognitive-engine"
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["requirements.txt"]}
+
+[tool.setuptools.packages.find]
+namespaces = false
