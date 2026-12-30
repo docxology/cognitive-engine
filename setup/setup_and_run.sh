@@ -22,7 +22,7 @@ fi
 is_cursor_environment() {
     if [[ $FORCE_CURSOR_MODE -eq 1 ]]; then
         return 0
-    elif [[ -d "/tmp/.mount_Cursor"* ]] || [[ -d "/tmp/.mount_cursorb"* ]] || [[ "${PYTHONPATH}" == *"/share/pyshared/"* ]]; then
+    elif compgen -G "/tmp/.mount_Cursor*" >/dev/null || compgen -G "/tmp/.mount_cursorb*" >/dev/null || [[ "${PYTHONPATH:-}" == *"/share/pyshared/"* ]]; then
         return 0
     else
         return 1
