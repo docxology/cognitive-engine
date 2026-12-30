@@ -6,6 +6,13 @@ declared in `pyproject.toml`.
 
 ## [Unreleased]
 
+## [2026.12.29] (planned)
+
+### Changed
+
+- Use calendar versions for the Python package and the TypeScript test
+  harness. The 1.0.0 snapshot keeps its original version and date.
+
 ### Fixed
 
 - Source distributions, wheels and editable installs now use one metadata

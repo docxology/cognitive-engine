@@ -2,7 +2,7 @@
 cognitive-engine: A hybrid Neuro-Symbolic AI system.
 """
 
-__version__ = "1.0.0"
+__version__ = "2026.12.29"
 
 from cognitive_engine import fractal
 from cognitive_engine import probabilistic

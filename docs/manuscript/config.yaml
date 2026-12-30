@@ -2,7 +2,7 @@ manuscript_dir: docs/manuscript
 
 paper:
   title: "Parse Trees and Typed Bindings in Cognitive Engine"
-  version: "1.0.0"
+  version: "2026.12.29"
 
 authors:
   - name: Daniel Ari Friedman
