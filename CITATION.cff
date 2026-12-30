@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use this work, please cite it as below."
+message: "Cite this development version by repository and exact commit. The 1.0.0 snapshot is listed under references."
 type: software
 title: "cognitive-engine"
 authors:
@@ -9,5 +9,14 @@ authors:
 repository-code: "https://github.com/docxology/cognitive-engine"
 abstract: "Hybrid neurosymbolic AI framework in Python pairing a seven-level fractal symbolic reasoner with a PyTorch/Transformers probabilistic pathway, over persistent long-term memory. Seven modules: Fractal, Probabilistic, Memory, Unipixel, MMM cross-layer pattern mining, Code Execution, and PEFF ethics/security."
 license: MIT
-version: "1.0.0"
-date-released: "2026-12-26"
+version: "2026.12.29"
+references:
+  - type: software
+    title: "cognitive-engine"
+    authors:
+      - family-names: Friedman
+        given-names: Daniel Ari
+        orcid: "https://orcid.org/0000-0001-6232-9096"
+    repository-code: "https://github.com/docxology/cognitive-engine"
+    version: "1.0.0"
+    date-released: "2026-12-26"

@@ -42,7 +42,7 @@ python scripts/check_manuscript.py --root . --check-render
 ## What each check proves
 
 - `tests/test_packaging.py` builds a wheel from the source archive and installs an editable copy into a temporary target. It checks both metadata records against the README and dependency list without installing runtime dependencies. The build tools and pip must already be installed.
-- `scripts/check_versioning.py` verifies that the version matches across the package metadata, `CITATION.cff`, and the newest released `CHANGELOG.md` heading.
+- `scripts/check_versioning.py` verifies that the version matches across the package metadata, `CITATION.cff`, and the newest versioned `CHANGELOG.md` heading.
 - `scripts/check_manuscript.py` validates `docs/manuscript/config.yaml`, confirms every listed section exists and is non-empty, rejects unresolved `{{token}}`/`<<TOKEN>>` placeholders, and writes or verifies a deterministic SHA-256 render manifest under `output/manuscript/`.
 - `scripts/build_api_docs.py --check` (where present) verifies that `docs/api/index.md` matches the generated AST-based source index.
 - The repository test gates above cover the domain code and fixtures described in the linked guides.

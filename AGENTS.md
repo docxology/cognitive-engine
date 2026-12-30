@@ -14,9 +14,9 @@ Around them sit modules for memory, unipixel encoding, MMM cross-layer pattern
 mining, code execution, and PEFF ethics/security. `cognitive_engine/engine.py`
 is the composition point.
 
-It is published as the Python package `cognitive_engine` (version 0.1.0 via
-`setup.py` + `requirements.txt`) **and** carries a TypeScript/Jest fixture
-harness declared in `package.json`. Both exist; neither is optional. The mock
+The Python distribution `cognitive-engine` takes its version from `pyproject.toml`
+and dependencies from `requirements.txt`. The TypeScript/Jest fixture
+harness is declared in `package.json`. Both exist; neither is optional. The mock
 fixtures validate their own local data, not the Python modules; only
 `tests/python-bridge.test.ts` spawns Python to check production contracts.
 
@@ -73,5 +73,5 @@ touch one module.
 ## Verification
 
 Run `npm test` and the Python runner for the area you changed, and report the
-exact commands and results. There is no CI workflow in this repository, so a
-green claim is only as good as the run you performed.
+exact commands and results. [CI](.github/workflows/ci.yml) checks Python packaging, offline
+behavior, metadata, manuscript sources and API documentation. Run Jest locally.
