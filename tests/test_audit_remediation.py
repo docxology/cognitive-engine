@@ -8,6 +8,7 @@ import io
 import json
 import os
 import re
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
@@ -23,6 +24,42 @@ from cognitive_engine.probabilistic import LLMConfigurationError, LLMInterface
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+class CursorEnvironmentTests(unittest.TestCase):
+    def test_cursor_detection(self):
+        # Run only the predicate. The rest of the script installs packages.
+        script = (REPO_ROOT / "setup/setup_and_run.sh").read_text(encoding="utf-8")
+        start = script.index("is_cursor_environment() {")
+        predicate = script[start : script.index("\n}", start) + 2]
+        command = predicate + '\nFORCE_CURSOR_MODE=$2\nis_cursor_environment "$1"'
+
+        with tempfile.TemporaryDirectory() as directory:
+            def check(expected, force=False, pythonpath=None):
+                environment = {"PATH": os.environ["PATH"]}
+                if pythonpath is not None:
+                    environment["PYTHONPATH"] = pythonpath
+                result = subprocess.run(
+                    ["bash", "-eu", "-c", command, "probe", directory, str(int(force))],
+                    env=environment,
+                    check=False,
+                    timeout=10,
+                )
+                self.assertEqual(result.returncode, 0 if expected else 1)
+
+            check(False)
+            check(True, force=True)
+            check(True, pythonpath="/opt/share/pyshared/lib")
+            root = Path(directory)
+            (root / ".mount_Cursor-file").touch()
+            (root / ".mount_cursorb-file").touch()
+            check(False)
+            for name in (".mount_Cursor app", ".mount_cursorb app"):
+                with self.subTest(name=name):
+                    folder = root / name
+                    folder.mkdir()
+                    check(True)
+                    folder.rmdir()
 
 
 class MemoryPersistenceTests(unittest.TestCase):
