@@ -6,6 +6,10 @@ declared in `pyproject.toml`.
 
 ## [Unreleased]
 
+### Fixed
+
+- Check for Cursor AppImage directories before skipping virtual environment setup. Ordinary files with a matching name no longer trigger Cursor mode.
+
 ## [2026.12.29] (planned)
 
 ### Changed
