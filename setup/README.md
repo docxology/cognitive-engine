@@ -25,7 +25,12 @@ Or use the convenient symlink from the project root:
 
 ## Running in Cursor IDE
 
-When running in the Cursor IDE, use the `--force-cursor-mode` option:
+The setup script recognizes Cursor AppImage mount directories under `/tmp`
+matching `.mount_Cursor*` or `.mount_cursorb*`. A regular file with a matching
+name does not skip virtual environment setup. A `PYTHONPATH` containing
+`/share/pyshared/` also enables Cursor mode.
+
+If Cursor is running but is not detected, pass `--force-cursor-mode`.
 
 ```bash
 ./setup_and_run.sh --force-cursor-mode --visualize

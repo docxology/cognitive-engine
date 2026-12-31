@@ -20,13 +20,18 @@ fi
 
 # Check if we're running in the Cursor IDE environment
 is_cursor_environment() {
-    if [[ $FORCE_CURSOR_MODE -eq 1 ]]; then
+    if [[ $FORCE_CURSOR_MODE -eq 1 || "${PYTHONPATH:-}" == *"/share/pyshared/"* ]]; then
         return 0
-    elif compgen -G "/tmp/.mount_Cursor*" >/dev/null || compgen -G "/tmp/.mount_cursorb*" >/dev/null || [[ "${PYTHONPATH:-}" == *"/share/pyshared/"* ]]; then
-        return 0
-    else
-        return 1
     fi
+
+    # Expand both AppImage prefixes and verify each match is a directory.
+    local mount_dir
+    for mount_dir in "${1:-/tmp}"/.mount_Cursor* "${1:-/tmp}"/.mount_cursorb*; do
+        if [[ -d "$mount_dir" ]]; then
+            return 0
+        fi
+    done
+    return 1
 }
 
 # Function to find a working Python
